@@ -96,6 +96,24 @@ final class UpdateSwapTest extends BaseTestCase
         self::assertTrue(is_dir("{$this->theme}/vendor.20261127-120000"));
     }
 
+    public function test_rolling_back_from_the_linked_gaffer_keeps_its_folder_until_the_process_ends(): void
+    {
+        Swap::keep_before($this->theme, $this->dir);
+        $root = Swap::stage($this->theme, $this->dir);
+        file_put_contents("{$root}/vendor/marker", 'new');
+        Swap::swap($this->theme, $this->dir, $root);
+
+        // update --rollback runs from vendor.{id}/ itself: after the switch it still loads classes there.
+        $script = 'require $argv[1]; Gaffer\Console\Update\Swap::back($argv[2], $argv[3], deferred: true);'
+            . ' echo is_file($argv[2] . "/vendor.20261127-120000/marker") ? "still there" : "gone";';
+        exec(implode(' ', array_map('escapeshellarg', [PHP_BINARY, '-r', $script, '--', dirname(__DIR__) . '/vendor/autoload.php', $this->theme, $this->dir])), $out, $code);
+
+        self::assertSame([0, ['still there']], [$code, $out]);
+        self::assertFalse(file_exists("{$this->theme}/vendor.20261127-120000"), 'moved out of the theme root once the process ended');
+        self::assertSame('new', file_get_contents("{$this->dir}/vendor.failed/marker"));
+        self::assertSame('old', file_get_contents("{$this->theme}/vendor/marker"));
+    }
+
     public function test_an_absolute_path_in_the_autoloader_stops_the_swap(): void
     {
         $root = Swap::stage($this->theme, $this->dir);

@@ -129,8 +129,12 @@ final class Swap
      * The other way: vendor/ as it was before the update (the link pointed back in one rename, or
      * vendor.old renamed back; the update's own vendor/ is kept as vendor.failed or as its
      * vendor.{id}/ until pruned), then the composer files and the build's manifest and stamp.
+     *
+     * @param bool $deferred move a first linked update's target out of the theme root only when this
+     *     process ends: `update --rollback` runs from that very folder, and a class it loads after the
+     *     switch (most of the rollback is still to come) must still be there
      */
-    public static function back(string $theme, string $dir): void
+    public static function back(string $theme, string $dir, bool $deferred = false): void
     {
         $swap = json_decode((string) @file_get_contents("{$dir}/swap.json"), true);
         $previous = is_array($swap) && ($swap['mode'] ?? null) === 'link' && is_string($swap['previous'] ?? null) ? $swap['previous'] : null;
@@ -162,7 +166,8 @@ final class Swap
                 throw new RuntimeException("Can't move the old vendor/ back; the current one is back.");
             }
             if ($current !== null && preg_match(self::TARGET, $current) && is_dir("{$theme}/{$current}")) {
-                rename("{$theme}/{$current}", "{$dir}/vendor.failed");
+                $move = static fn(): bool => rename("{$theme}/{$current}", "{$dir}/vendor.failed");
+                $deferred ? register_shutdown_function($move) : $move();
             }
         }
         foreach (['composer.lock', 'composer.json'] as $file) {

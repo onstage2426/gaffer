@@ -312,7 +312,7 @@ final class Update extends Command
                 $steps->detail('upgrade backup not restored here (' . $e->getMessage() . '): after the swap with upgrade --restore');
             }
         }
-        Swap::back($theme, $dir);
+        Swap::back($theme, $dir, deferred: true);
         $switched = $steps->time();
         $steps->detail(($restored ? "upgrade's changes put back ({$backup}), then at once: " : '') . "vendor/ back as before the update (" . (is_link("{$theme}/vendor") ? 'vendor → ' . readlink("{$theme}/vendor") . ', one rename' : "{$dir}/vendor.old renamed back") . ") at {$switched}; composer files and the Vite manifest and stamp ← {$dir}/before/");
         if ($backup !== '' && !$restored) {

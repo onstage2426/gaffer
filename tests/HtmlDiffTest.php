@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gaffer\Tests;
 
+use Gaffer\Console\Commands\RenderDiff;
 use Gaffer\Console\Render\HtmlDiff;
 use InvalidArgumentException;
 
@@ -16,6 +17,20 @@ final class HtmlDiffTest extends TestCase
 
         self::assertSame(['<p>', 'Café & bar', '</p>', '<div>', '<span>', 'x', '</span>', '</div>'], $a);
         self::assertSame([], HtmlDiff::diff($a, $b));
+    }
+
+    public function test_a_new_build_is_not_a_changed_page(): void
+    {
+        $page = static fn(string $js, string $font): string => '<script type="module" src="https://x.test/wp-content/themes/t/public/assets/app-' . $js . '.js?ver=3"></script>'
+            . '<link rel="preload" href="/wp-content/themes/t/public/assets/hind-normal-latin-300-' . $font . '.woff2">'
+            . '<img src="/wp-content/themes/t/images/logo-original.svg">';
+
+        self::assertSame(
+            HtmlDiff::without($page('B1x_9aQz', 'DjFbXvyd'), RenderDiff::IGNORE),
+            HtmlDiff::without($page('C-7hT2pL', 'Zz0_aa-1'), RenderDiff::IGNORE),
+        );
+        self::assertStringContainsString('/public/assets/app-.js"', HtmlDiff::without($page('B1x_9aQz', 'DjFbXvyd'), RenderDiff::IGNORE));
+        self::assertStringContainsString('logo-original.svg', HtmlDiff::without($page('B1x_9aQz', 'DjFbXvyd'), RenderDiff::IGNORE));
     }
 
     public function test_shows_changes_with_context(): void

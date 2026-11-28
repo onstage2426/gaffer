@@ -43,18 +43,27 @@ final class RenderDiff extends Command
         $this->addOption('json', null, InputOption::VALUE_NONE, 'Output as JSON: the counts and each change with its pages and lines (all of them)');
     }
 
+    /**
+     * What changes on every request or build on any site, removed before the theme's own
+     * (console.render_ignore) and this run's: Gravity Forms' state tokens and honeypot label,
+     * WPML's cookie expiry, asset `ver=` cache busters, the signed search token Gaffer writes, and
+     * the content hash in the build's file names (`app-B1x_9aQz.js` → `app-.js`: a new build, a
+     * Gaffer JS change, would otherwise change every page; the update's build step says so).
+     */
+    public const array IGNORE = [
+        '/([?&;]ver=)[\w.\-]+/',
+        '/data-gaffer-search-token="[^"]*"/',
+        '/name=\x27(?:gform_currency|state_\d+)\x27[^>]*value=\x27[^\x27]*\x27|gfield--type-honeypot.*?<\/label>/s',
+        '/"expires":"[^"]*"/',
+        '~/public/assets/[\w.-]+?-\K[\w-]{8}(?=\.\w+\b)~',
+    ];
+
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $select = $input->getOption('select');
-        // What changes on every request or build on any site (Gravity Forms' state tokens and
-        // honeypot label, WPML's cookie expiry, asset `ver=` cache busters, the signed search token
-        // Gaffer writes), the theme's own (console.render_ignore), then this run's.
         $ignore = [
-            '/([?&;]ver=)[\w.\-]+/',
-            '/data-gaffer-search-token="[^"]*"/',
-            '/name=\x27(?:gform_currency|state_\d+)\x27[^>]*value=\x27[^\x27]*\x27|gfield--type-honeypot.*?<\/label>/s',
-            '/"expires":"[^"]*"/',
+            ...self::IGNORE,
             ...array_values(array_map('strval', (array) (Config::get('console.render_ignore') ?? []))),
             ...array_values(array_map('strval', (array) $input->getOption('ignore'))),
         ];

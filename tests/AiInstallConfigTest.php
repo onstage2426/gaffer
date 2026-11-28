@@ -13,8 +13,8 @@ final class AiInstallConfigTest extends TestCase
         $existing = "<?php\n\n// ours\nreturn [\n    'agents' => ['claude'],\n    'mcp_production' => true, // live-site migration\n];\n";
 
         self::assertSame(
-            "<?php\n\n// ours\nreturn [\n    'agents' => ['claude', 'codex'],\n    'mcp_production' => true, // live-site migration\n];\n",
-            AiInstall::config_file(['claude', 'codex'], $existing),
+            "<?php\n\n// ours\nreturn [\n    'agents' => ['claude'],\n    'mcp_production' => true, // live-site migration\n];\n",
+            AiInstall::config_file(['claude'], $existing),
         );
     }
 

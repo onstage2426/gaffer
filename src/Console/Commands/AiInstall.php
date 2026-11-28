@@ -22,7 +22,7 @@ final class AiInstall extends Command
     #[\Override]
     protected function configure(): void
     {
-        $this->addOption('agents', null, InputOption::VALUE_REQUIRED, 'Comma-separated, e.g. claude,codex (skips the question)');
+        $this->addOption('agents', null, InputOption::VALUE_REQUIRED, 'Comma-separated, e.g. claude (skips the question)');
     }
 
     #[\Override]

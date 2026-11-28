@@ -85,7 +85,7 @@ final class AiTest extends TestCase
 
     public function test_plugin_guidelines_only_when_active(): void
     {
-        Installer::update(['codex'], ['woocommerce']);
+        Installer::update(['claude'], ['woocommerce']);
 
         self::assertStringContainsString('## WooCommerce', (string) file_get_contents("{$this->theme}/AGENTS.md"));
     }
@@ -136,26 +136,6 @@ final class AiTest extends TestCase
         self::assertStringNotContainsString('.mcp.json', (string) file_get_contents("{$this->theme}/.gitignore"));
     }
 
-    public function test_codex_and_grok_get_a_toml_table_next_to_their_own_settings(): void
-    {
-        mkdir("{$this->theme}/.codex", 0755, true);
-        $own = "model = \"gpt-6\"\n\n[mcp_servers.other]\ncommand = \"x\"\n";
-        file_put_contents("{$this->theme}/.codex/config.toml", $own);
-        $launch = ['command' => 'wp', 'args' => ['mcp-adapter', 'serve', '--server=gaffer']];
-
-        Installer::update(['codex', 'grok'], [], $launch);
-        Installer::update(['codex', 'grok'], [], $launch); // replaced, not added twice
-        $table = "[mcp_servers.gaffer]\ncommand = \"wp\"\nargs = [\"mcp-adapter\", \"serve\", \"--server=gaffer\"]\n";
-
-        self::assertSame($own . "\n" . $table, file_get_contents("{$this->theme}/.codex/config.toml"));
-        self::assertSame($table, file_get_contents("{$this->theme}/.grok/config.toml"));
-        self::assertStringContainsString("/.codex/config.toml\n/.grok/skills/\n/.grok/config.toml\n", (string) file_get_contents("{$this->theme}/.gitignore"));
-
-        Installer::update(['codex', 'grok'], []); // MCP no longer available
-        self::assertSame($own, file_get_contents("{$this->theme}/.codex/config.toml"));
-        self::assertFileDoesNotExist("{$this->theme}/.grok/config.toml");
-    }
-
     public function test_mcp_config_written_only_by_gaffer_is_deleted(): void
     {
         Installer::update(['claude'], [], ['command' => 'wp', 'args' => []]);
@@ -170,7 +150,6 @@ final class AiTest extends TestCase
         Installer::update(['claude'], []);
 
         self::assertSame("<!-- gaffer:start -->\n@AGENTS.md\n<!-- gaffer:end -->\n", file_get_contents("{$this->theme}/CLAUDE.md"));
-        self::assertFileDoesNotExist("{$this->theme}/.agents");
     }
 
     public function test_dev_notes_are_imported_when_present(): void
@@ -190,9 +169,9 @@ final class AiTest extends TestCase
         mkdir("{$this->theme}/.claude/skills/gone", 0755, true);
         file_put_contents("{$this->theme}/.claude/skills/gone/.gaffer-generated", '');
 
-        Installer::update(['claude', 'codex'], []);
+        Installer::update(['claude'], []);
 
-        foreach (['.claude/skills', '.agents/skills'] as $dir) {
+        foreach (['.claude/skills'] as $dir) {
             self::assertFileExists("{$this->theme}/{$dir}/gaffer-block/SKILL.md");
             self::assertFileExists("{$this->theme}/{$dir}/site-deploy/SKILL.md");
         }
@@ -202,31 +181,27 @@ final class AiTest extends TestCase
 
     public function test_gitignore_block_follows_the_agents(): void
     {
-        Installer::update(['claude', 'grok'], []);
+        Installer::update([], []);
         Installer::update(['claude'], []);
         $ignore = (string) file_get_contents("{$this->theme}/.gitignore");
 
         self::assertStringStartsWith("vendor/\n\n# gaffer:ai", $ignore);
         self::assertSame(1, substr_count($ignore, '# gaffer:ai:end'));
         self::assertStringContainsString("/AGENTS.md\n/CLAUDE.md\n/.claude/skills/\n", $ignore);
-        self::assertStringNotContainsString('.grok', $ignore);
     }
 
     public function test_deselected_agent_output_is_removed(): void
     {
-        mkdir("{$this->theme}/.agents/skills/my-own", 0755, true);
-        file_put_contents("{$this->theme}/.agents/skills/my-own/SKILL.md", 'mine');
         mkdir("{$this->theme}/.claude", 0755, true);
         file_put_contents("{$this->theme}/.claude/settings.local.json", '{}');
-        Installer::update(['claude', 'codex', 'grok'], []);
+        Installer::update(['claude'], []);
 
-        $written = Installer::update(['codex'], []);
+        $written = Installer::update([], []);
 
         self::assertFileDoesNotExist("{$this->theme}/CLAUDE.md");
         self::assertFileDoesNotExist("{$this->theme}/.claude/skills");   // emptied, so removed
         self::assertFileExists("{$this->theme}/.claude/settings.local.json"); // not ours
-        self::assertFileDoesNotExist("{$this->theme}/.grok");             // emptied up to the theme root
-        self::assertFileExists("{$this->theme}/.agents/skills/gaffer-block/SKILL.md");
+        self::assertFileExists("{$this->theme}/AGENTS.md");
         self::assertContains('removed CLAUDE.md', $written);
     }
 
@@ -235,18 +210,17 @@ final class AiTest extends TestCase
         file_put_contents("{$this->theme}/CLAUDE.md", "# Hand-written notes\n");
         mkdir("{$this->theme}/.claude/skills/my-own", 0755, true);
         file_put_contents("{$this->theme}/.claude/skills/my-own/SKILL.md", 'mine');
-        Installer::update(['claude', 'codex'], []);
+        Installer::update(['claude'], []);
 
         $removed = Installer::clear();
 
         self::assertSame("My own notes above.\n\nAnd below.\n", file_get_contents("{$this->theme}/AGENTS.md"));
         self::assertSame("# Hand-written notes\n", file_get_contents("{$this->theme}/CLAUDE.md"));
         self::assertSame(['my-own'], array_values(array_diff((array) scandir("{$this->theme}/.claude/skills"), ['.', '..'])));
-        self::assertFileDoesNotExist("{$this->theme}/.agents");
         self::assertFileExists("{$this->theme}/.ai/skills/site-deploy/SKILL.md");
         self::assertStringContainsString('# gaffer:ai', (string) file_get_contents("{$this->theme}/.gitignore"));
         self::assertSame([], Installer::clear());
-        self::assertCount(4, $removed);
+        self::assertCount(3, $removed);
     }
 
     public function test_unknown_agent_is_rejected(): void

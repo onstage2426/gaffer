@@ -39,26 +39,6 @@ final class McpTest extends TestCase
         ], LastErrors::entries($log, true));
     }
 
-    public function test_only_gaffers_toml_tables_are_removed(): void
-    {
-        $toml = "[mcp_servers.gaffer]\ncommand = \"wp\"\n\n[mcp_servers.gaffer.env]\nA = \"1\"\n\n"
-            . "[mcp_servers.gaffer-other]\ncommand = \"y\"\n\n[profile]\nmodel = \"x\"\n";
-
-        self::assertSame("[mcp_servers.gaffer-other]\ncommand = \"y\"\n\n[profile]\nmodel = \"x\"\n", McpConfig::without_toml_table($toml, 'mcp_servers'));
-    }
-
-    public function test_toml_quoted_keys_inline_tables_and_the_next_tables_comments(): void
-    {
-        $toml = "model = \"x\"\nmcp_servers.gaffer.command = \"old\"\n\n"
-            . "[mcp_servers]\ngaffer = { command = \"old\" }\nother = { command = \"y\" }\n\n"
-            . "[mcp_servers.\"gaffer\"]\ncommand = \"wp\"\n# about gaffer's args\nargs = []\n\n# the profile's comment\n[profile]\nmodel = \"x\"\n";
-
-        self::assertSame(
-            "model = \"x\"\n\n[mcp_servers]\nother = { command = \"y\" }\n\n# the profile's comment\n[profile]\nmodel = \"x\"\n",
-            McpConfig::without_toml_table($toml, 'mcp_servers'),
-        );
-    }
-
     public function test_json_keeps_empty_objects_and_other_servers(): void
     {
         $file = sys_get_temp_dir() . '/gaffer-mcp-' . bin2hex(random_bytes(4)) . '.json';

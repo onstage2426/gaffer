@@ -11,6 +11,11 @@ see on your theme it lists as by hand.
 
 ## 2026-11-29
 
+- **`ai:install` and `ai:update` write for Claude Code only:** the codex and grok adapters are gone
+  (no theme used them). A theme with `'codex'` or `'grok'` in `config/ai.php` `agents`: remove
+  them; their generated folders (`.agents/skills/`, `.grok/`, the MCP entries in `.codex/config.toml`)
+  are left as they are, delete them by hand. Find: `grep -n agents config/ai.php`.
+
 - **`Product::confirm_purchase()`, `price_changed_notice()` and `order_price_changed_notice()` are
   removed** (experimental, overridden by no theme). Without an override they did nothing, so a shop
   sees no change. A shop whose stock or prices live elsewhere uses WooCommerce's own filters

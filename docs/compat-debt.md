@@ -149,8 +149,8 @@ Start the next round here; remove an item when it's done or decided.
   used its own Playwright script with the plugin's cookie). Candidate: a repeatable
   `--cookie name=value` for the render and the browser, when a second site needs it.
 - **Not Gaffer's:** two sites' `.git` directories vanished on their servers during their agents'
-  sessions. Nothing in Gaffer deletes outside the Twig cache, marked skill folders, an empty
-  `.codex/` and `public/`.
+  sessions. Nothing in Gaffer deletes outside the Twig cache, marked skill folders, an emptied
+  agent folder and `public/`.
 - **Dates:**
   - remove `FormAction`'s old `form` key after 2026-12-31;
   - stop reading uploads sent as `files[x]` after 2026-12-31 (the themes send `fields[x]` since

@@ -6,6 +6,7 @@ namespace Gaffer\Console;
 
 use Gaffer\Paths;
 use Gaffer\Gaffer;
+use Gaffer\Lock;
 
 /**
  * Loads WordPress for CLI commands, once.
@@ -62,6 +63,26 @@ final class WordPress
     public static function booted(): void
     {
         Gaffer::boot(Paths::base());
+        self::past_the_lock();
+    }
+
+    /**
+     * On a locked site (Gaffer\Lock), the HTTP requests a command makes to the site itself (doctor's
+     * front page, render:snapshot --from, ajax:call) carry the lock's cookie, like a visitor who
+     * typed the password.
+     */
+    private static function past_the_lock(): void
+    {
+        if (Lock::password() === null) {
+            return;
+        }
+        \add_filter('http_request_args', static function (array $args, string $url): array {
+            if (parse_url($url, PHP_URL_HOST) === parse_url(\home_url(), PHP_URL_HOST)) {
+                $args['cookies'] = [...(array) ($args['cookies'] ?? []), Lock::COOKIE => Lock::token()];
+            }
+
+            return $args;
+        }, 10, 2);
     }
 
     /**

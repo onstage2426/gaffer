@@ -17,6 +17,7 @@ use Gaffer\Forms\GravityForm;
 use Gaffer\Mcp\Mcp;
 use Gaffer\Mcp\Tool;
 use Gaffer\Config;
+use Gaffer\Lock;
 use Gaffer\Paths;
 use Gaffer\Search\Cards;
 use Gaffer\Search\Engine as SearchEngine;
@@ -38,6 +39,7 @@ final class WordPressCheck implements Check
     #[\Override]
     public function run(Report $report): void
     {
+        $this->lock($report);
         $this->blocks($report);
         $this->acf_sync($report);
         $this->acf_orphans($report);
@@ -53,6 +55,15 @@ final class WordPressCheck implements Check
         $this->menus($report);
         $this->image_sizes($report);
         $this->mcp($report);
+    }
+
+    /** A locked site says so: the lock must go at launch. */
+    private function lock(Report $report): void
+    {
+        if (Lock::password() !== null) {
+            $report->info('wp', 'The site is locked (GAFFER_LOCK in wp-config.php): visitors get a password form, nothing is indexed or page-cached', null, null,
+                'Remove the constant at launch. Gaffer\'s own renders and HTTP checks get past it.');
+        }
     }
 
     /**

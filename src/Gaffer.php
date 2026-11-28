@@ -55,6 +55,7 @@ final class Gaffer
         self::acf();
         self::blocks();
         self::font_faces();
+        Lock::register();
         AdminBar::register();
         Turnstile::register();
         Mcp::register();

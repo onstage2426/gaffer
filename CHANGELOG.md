@@ -11,6 +11,15 @@ see on your theme it lists as by hand.
 
 ## 2026-11-29
 
+- **`define('GAFFER_LOCK', '<password>');` in `wp-config.php` puts the site behind a password**
+  until launch, instead of a password plugin: visitors get a small form once (a cookie for 30 days),
+  logged-in users pass, nothing is indexed (`noindex` header and meta) or page-cached while it's on.
+  Gaffer's renders and its own HTTP checks get past it (no `RENDER_USER` needed for it), which a
+  plugin's login page didn't allow. Only pages are locked: wp-admin, the REST API, `ajax.php` and
+  the search endpoint answer as before. At launch, remove the constant (`doctor --wp` says while
+  it's on). A site behind a password plugin can switch: set the constant, deactivate the plugin,
+  purge the page cache.
+
 - **`ai:install` and `ai:update` write for Claude Code only:** the codex and grok adapters are gone
   (no theme used them). A theme with `'codex'` or `'grok'` in `config/ai.php` `agents`: remove
   them; their generated folders (`.agents/skills/`, `.grok/`, the MCP entries in `.codex/config.toml`)

@@ -12,5 +12,6 @@ Each `config/{file}.php` returns an array, the file name is the top-level key:
   `WP_ENVIRONMENT_TYPE`, `GAFFER_STORAGE`, secrets). Per checkout, the theme's
   `.env` (not committed; keep `.env.example` current): `SITE_URL` (the CLI and
   Vite), optionally `PHP_ERROR_LOG` (where the web server's PHP logs, for
-  `gaffer-last-errors`), `PLAYWRIGHT_WS_ENDPOINT` and `DESIGN_COOKIE` (the
-  `gaffer-browser` skill).
+  `gaffer-last-errors`), `RENDER_USER` (a user ID `php gaffer update` compares
+  pages as, on a site behind a login or password plugin), `PLAYWRIGHT_WS_ENDPOINT`
+  and `DESIGN_COOKIE` (the `gaffer-browser` skill).

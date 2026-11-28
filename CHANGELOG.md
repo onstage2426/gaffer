@@ -11,6 +11,13 @@ see on your theme it lists as by hand.
 
 ## 2026-11-28
 
+- **`php gaffer update` compares pages as `RENDER_USER`** when the theme's `.env` sets it (a user
+  ID): on a site behind a login or password plugin, a visitor's render is that plugin's page, so
+  the comparison said nothing. Without it nothing changes, and a snapshot refused for redirects now
+  says to set it. Find: a login or password plugin in `wp plugin list --status=active`, or "redirect
+  to" in `storage/updates/*/update.log`. Check: the next update's "Rendered pages before" line names
+  `--user=`.
+
 - **`doctor` reports a theme class that extends a final Gaffer class** (or overrides a final Gaffer
   method) as an error, `[final]`, read from the source, and runs the rest of its checks. Before, PHP
   stopped `doctor` with a fatal error, and with it `php gaffer upgrade --write`, whose rules may be

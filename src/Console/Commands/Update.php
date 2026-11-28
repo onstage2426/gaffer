@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gaffer\Console\Commands;
 
 use Gaffer\Console\ChildProcess;
+use Gaffer\Console\Env;
 use Gaffer\Console\Command;
 use Gaffer\Console\Update\Steps;
 use Gaffer\Console\Update\Swap;
@@ -110,9 +111,16 @@ final class Update extends Command
 
         $render = !$input->getOption('no-render');
         if ($render) {
-            $steps->step("Rendered pages before the update (render:snapshot gaffer-update-{$id})");
-            $snapshot = $steps->run([PHP_BINARY, "{$theme}/gaffer", 'render:snapshot', "gaffer-update-{$id}"], $theme, 1800);
+            // A login or password plugin answers visitors with its own page: RENDER_USER (.env, per
+            // site like the user IDs) renders as a user it lets through; render:diff does the same.
+            $user = Env::get('RENDER_USER');
+            $as = $user !== null && $user !== '' ? ['--user=' . $user] : [];
+            $steps->step("Rendered pages before the update (render:snapshot gaffer-update-{$id}" . ($as !== [] ? " {$as[0]}" : '') . ')');
+            $snapshot = $steps->run([PHP_BINARY, "{$theme}/gaffer", 'render:snapshot', "gaffer-update-{$id}", ...$as], $theme, 1800);
             $steps->detail(self::last_line($snapshot) . ' (' . ($snapshot['seconds'] ?? '?') . ' s)');
+            if ($as === [] && str_contains($snapshot['stdout'] ?? '', 'redirect to')) {
+                $steps->detail('So no pages are compared: set RENDER_USER=<a user ID> in .env and update renders as that user.');
+            }
         }
 
         $steps->step('Staging copy and composer');

@@ -11,6 +11,12 @@ see on your theme it lists as by hand.
 
 ## 2026-11-28
 
+- **`php gaffer update --to=<constraint>`** moves `composer.json`'s Gaffer constraint as part of the
+  update (`--to=^1.0`: from `0.x-dev` to the 1.x releases). Composer only updates within the
+  constraint it reads, so a plain `update` stays on 0.x; with `--to` the new constraint is resolved
+  in the staging copy, `composer.json` changes with the switch, and a rollback puts the old one
+  back. Nothing to do now: the 1.0 release notes say when.
+
 - **`php gaffer update` compares pages as `RENDER_USER`** when the theme's `.env` sets it (a user
   ID): on a site behind a login or password plugin, a visitor's render is that plugin's page, so
   the comparison said nothing. Without it nothing changes, and a snapshot refused for redirects now

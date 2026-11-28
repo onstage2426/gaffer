@@ -40,6 +40,7 @@ final class Update extends Command
             ->addOption('force', null, InputOption::VALUE_NONE, 'Update even when doctor --wp has errors before')
             ->addOption('keep', null, InputOption::VALUE_NONE, 'Keep the update when it causes new errors (to look at them), instead of rolling back')
             ->addOption('no-render', null, InputOption::VALUE_NONE, 'Skip comparing the rendered pages before and after')
+            ->addOption('to', null, InputOption::VALUE_REQUIRED, 'Move composer.json\'s Gaffer constraint first, e.g. --to=^1.0 (from 0.x-dev to the 1.x releases): composer only updates within the constraint it reads')
             ->addOption('composer', null, InputOption::VALUE_REQUIRED, 'The composer command', 'composer')
             ->addOption('json', null, InputOption::VALUE_NONE, 'Print the report as one JSON object (for a monitor or a hub)');
     }
@@ -57,6 +58,12 @@ final class Update extends Command
         }
         $json = (bool) $input->getOption('json');
         $composer = (string) $input->getOption('composer');
+        $to = $input->getOption('to');
+        if ($to !== null && (!is_string($to) || !self::constraint($to))) {
+            $output->writeln('<error>--to takes a version constraint for onstage2426/gaffer, like ^1.0 or 1.x-dev.</error>');
+
+            return 2;
+        }
 
         $rollback = $input->getOption('rollback');
         if ($rollback !== false) {
@@ -127,6 +134,18 @@ final class Update extends Command
         try {
             $root = Swap::stage($theme, $dir);
             $steps->detail("Staging: {$root} (composer.json, composer.lock, a copy of vendor/, links to the rest)");
+            if (is_string($to)) {
+                // In the stage only: the theme's composer.json changes with the swap (and back with a rollback).
+                $require = $steps->run([$composer, 'require', "onstage2426/gaffer:{$to}", '--no-update', '--no-interaction', '--no-scripts'], $root, 120);
+                if ($require === null || $require['code'] !== 0) {
+                    $steps->failed("composer require onstage2426/gaffer:{$to} --no-update", $require);
+                    Swap::clean_stage($root);
+                    $steps->detail('Nothing was changed: the site still runs its vendor/.');
+
+                    return $finish('failed: composer', 2);
+                }
+                $steps->detail("composer.json: onstage2426/gaffer {$to} (staged; the theme's changes with the switch)");
+            }
             $run = $steps->run([$composer, 'update', '-W', 'onstage2426/gaffer', '--no-interaction', '--no-scripts', '--no-progress'], $root, 900);
             if ($run === null || $run['code'] !== 0) {
                 $steps->failed('composer update', $run);
@@ -184,8 +203,8 @@ final class Update extends Command
                 $steps->detail(count($planned) . " theme files written (backup {$backup}), then at once:");
             }
             $steps->detail($how === 'link'
-                ? "the staged vendor/ → vendor.{$id}/, vendor → vendor.{$id} (a link, switched in one rename; running requests finish on the old one); composer.lock copied"
-                : "vendor/ → {$dir}/vendor.old; the staged vendor/ → vendor/ (two renames: links don't work here); composer.lock copied");
+                ? "the staged vendor/ → vendor.{$id}/, vendor → vendor.{$id} (a link, switched in one rename; running requests finish on the old one); composer.lock" . (is_string($to) ? ' and composer.json' : '') . ' copied'
+                : "vendor/ → {$dir}/vendor.old; the staged vendor/ → vendor/ (two renames: links don't work here); composer.lock" . (is_string($to) ? ' and composer.json' : '') . ' copied');
             $steps->detail("Switched at {$swapped}");
             if ($planned !== null && array_filter($planned, static fn(Change $c): bool => str_starts_with($c->path, 'app/') && ($c->before === null || $c->after === null)) !== []) {
                 // A classmap lists the files: renew it (with the new vendor/ in place).
@@ -457,6 +476,12 @@ final class Update extends Command
         ksort($changes);
 
         return $changes;
+    }
+
+    /** Whether --to looks like a constraint for one package (no spaces, operators or a second package). */
+    public static function constraint(string $to): bool
+    {
+        return (bool) preg_match('/^(?:[\^~]?\d+(?:\.\d+){0,2}|\d+(?:\.\d+)?\.x-dev|dev-[\w.\/-]+)$/', $to);
     }
 
     /** Gaffer's reference in a composer.lock (7 characters), or its version. */

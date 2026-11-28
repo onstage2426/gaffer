@@ -77,7 +77,7 @@ final class Swap
      * The staged vendor/ in: as vendor.{id}/ with vendor/ linked to it in one rename (the link's
      * previous target, or the old real folder moved to $dir/vendor.old, is what a rollback goes
      * back to: recorded in $dir/swap.json), or by two renames where links don't work. Then the
-     * staged composer.lock. Returns how: 'link' or 'renames'.
+     * staged composer.lock (and composer.json when `update --to` changed it). Returns how: 'link' or 'renames'.
      */
     public static function swap(string $theme, string $dir, string $root): string
     {
@@ -120,6 +120,10 @@ final class Swap
         }
         if (is_file("{$root}/composer.lock")) {
             copy("{$root}/composer.lock", "{$theme}/composer.lock");
+        }
+        // update --to changed the staged composer.json (back() restores the one in before/).
+        if (is_file("{$root}/composer.json") && file_get_contents("{$root}/composer.json") !== @file_get_contents("{$theme}/composer.json")) {
+            copy("{$root}/composer.json", "{$theme}/composer.json");
         }
 
         return $linked ? 'link' : 'renames';

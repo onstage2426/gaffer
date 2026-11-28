@@ -69,7 +69,7 @@ final class WordPress
     /**
      * On a locked site (Gaffer\Lock), the HTTP requests a command makes to the site itself (doctor's
      * front page, render:snapshot --from, ajax:call) carry the lock's cookie, like a visitor who
-     * typed the password.
+     * typed the password (`'gaffer_as_visitor' => true` in a request's arguments: without it).
      */
     private static function past_the_lock(): void
     {
@@ -77,7 +77,7 @@ final class WordPress
             return;
         }
         \add_filter('http_request_args', static function (array $args, string $url): array {
-            if (parse_url($url, PHP_URL_HOST) === parse_url(\home_url(), PHP_URL_HOST)) {
+            if (empty($args['gaffer_as_visitor']) && parse_url($url, PHP_URL_HOST) === parse_url(\home_url(), PHP_URL_HOST)) {
                 $args['cookies'] = [...(array) ($args['cookies'] ?? []), Lock::COOKIE => Lock::token()];
             }
 

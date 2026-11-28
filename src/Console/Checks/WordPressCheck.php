@@ -57,12 +57,22 @@ final class WordPressCheck implements Check
         $this->mcp($report);
     }
 
-    /** A locked site says so: the lock must go at launch. */
+    /**
+     * A locked site says so (the lock must go at launch), and its front page must be the form for a
+     * visitor: a page cache in front (WP Rocket's files, nginx, Cloudflare) can still serve pages it
+     * kept from before the lock.
+     */
     private function lock(Report $report): void
     {
-        if (Lock::password() !== null) {
-            $report->info('wp', 'The site is locked (GAFFER_LOCK in wp-config.php): visitors get a password form, nothing is indexed or page-cached', null, null,
-                'Remove the constant at launch. Gaffer\'s own renders and HTTP checks get past it.');
+        if (Lock::password() === null) {
+            return;
+        }
+        $report->info('wp', 'The site is locked (GAFFER_LOCK in wp-config.php): visitors get a password form, nothing is indexed or page-cached', null, null,
+            'Remove the constant at launch. Gaffer\'s own renders and HTTP checks get past it.');
+        $response = \wp_remote_get(\home_url('/'), ['timeout' => 20, 'redirection' => 0, 'sslverify' => false, 'cookies' => [], 'gaffer_as_visitor' => true]);
+        if (!\is_wp_error($response) && \wp_remote_retrieve_response_code($response) === 200 && !str_contains(\wp_remote_retrieve_body($response), 'gaffer_lock_password')) {
+            $report->error('wp', 'The site is locked, but a visitor without the password gets the front page', null, null,
+                'A page cache serves what it kept from before the lock: purge it (WP Rocket: `wp eval \'rocket_clean_domain();\'`; also a server or CDN cache).');
         }
     }
 

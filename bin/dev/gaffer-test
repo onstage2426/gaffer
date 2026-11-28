@@ -72,18 +72,15 @@ if (getenv('GAFFER_TEST_FATAL')) {
 }
 
 require "{$gaffer}/vendor/autoload.php";
-spl_autoload_register(static function (string $class) use ($theme): void {
-    if (str_starts_with($class, 'Theme\\')) {
-        $file = "{$theme}/app/" . str_replace('\\', '/', substr($class, 6)) . '.php';
-        if (is_file($file)) {
-            require $file;
-        }
-    }
-});
 $src = "{$gaffer}/src";
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($src, FilesystemIterator::SKIP_DOTS)) as $file) {
     $class = 'Gaffer\\' . str_replace(['/', '.php'], ['\\', ''], substr($file->getPathname(), strlen($src) + 1));
     class_exists($class) || interface_exists($class) || trait_exists($class) || enum_exists($class);
+}
+// Then the theme's own autoloader for the rest (its Theme\ classes, its packages): its Gaffer
+// classes are all defined by now, and functions.php skips it once Gaffer is loaded.
+if (is_file("{$theme}/vendor/autoload.php")) {
+    require_once "{$theme}/vendor/autoload.php";
 }
 
 // Not from the theme folder (its vendor/autoload.php must not be the one found), and the

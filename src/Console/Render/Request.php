@@ -55,8 +55,9 @@ final class Request
     private ?int $early_level = null;
 
     /**
-     * Every Gaffer class from this copy, when the theme's own Composer autoloader (loaded
-     * by functions.php) would otherwise supply another copy's (a development clone).
+     * Every Gaffer class from this copy, when the theme's own Composer autoloader would otherwise
+     * supply another copy's (a development clone); then the theme's autoloader for everything else
+     * (its `Theme\` classes, its other packages): `functions.php` skips it once Gaffer is loaded.
      */
     public static function preload(string $autoload, string $theme): void
     {
@@ -67,6 +68,9 @@ final class Request
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($src, \FilesystemIterator::SKIP_DOTS)) as $file) {
             $class = 'Gaffer\\' . str_replace(['/', '.php'], ['\\', ''], substr((string) $file, strlen($src) + 1));
             class_exists($class) || interface_exists($class) || trait_exists($class);
+        }
+        if (is_file("{$theme}/vendor/autoload.php")) {
+            require_once "{$theme}/vendor/autoload.php";
         }
     }
 

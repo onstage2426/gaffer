@@ -21,11 +21,7 @@ versions; at those Gaffer called nothing deprecated and `doctor --wp` showed no 
 
 Start the next round here; remove an item when it's done or decided.
 
-- **From the 2026-11-26 audit.** Built: `Purchases` asks `confirm_purchase()` about the cart or
-  order item's own variation (by ID; matching attributes picked an "any" variation listed first,
-  or none for an out-of-stock one: reproduced on the integration site, `bin/dev/purchases-test`);
-  an existing order at an old price is refused for good with `order_price_changed_notice()` (the
-  user's choice: the customer places a new order; the order isn't repriced); `doctor` errors on a
+- **From the 2026-11-26 audit.** Built: `doctor` errors on a
   block folder that doesn't make a clean name (the folder → name rule is stored data from now
   on); browser checks for the starter's drawer and a "bought together" form. Checked and fine:
   WordPress 7.2-RC3 and WooCommerce 11.3.1 on the integration site (doctor, every purchase route,

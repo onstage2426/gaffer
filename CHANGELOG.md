@@ -9,6 +9,15 @@ the entries since the version in your `composer.lock` after every
 entry marked *Automated (`<rule>`)* is applied by it (`--write`), and what it can't
 see on your theme it lists as by hand.
 
+## 2026-11-29
+
+- **`Product::confirm_purchase()`, `price_changed_notice()` and `order_price_changed_notice()` are
+  removed** (experimental, overridden by no theme). Without an override they did nothing, so a shop
+  sees no change. A shop whose stock or prices live elsewhere uses WooCommerce's own filters
+  (`woocommerce_is_purchasable`, `woocommerce_add_to_cart_validation`). Find: `grep -rn
+  "confirm_purchase\|price_changed_notice" app`. Nothing stored remains in use (`gaffer_price` was
+  only written with an override).
+
 ## 2026-11-28
 
 - **`php gaffer update --to=<constraint>`** moves `composer.json`'s Gaffer constraint as part of the

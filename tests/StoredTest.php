@@ -10,7 +10,6 @@ use Gaffer\Console\Migrate\Backup;
 use Gaffer\FieldGroups;
 use Gaffer\HealthReport;
 use Gaffer\Paths;
-use Gaffer\Purchases;
 use PHPUnit\Framework\TestCase as BaseTestCase;
 use ReflectionClassConstant;
 
@@ -90,8 +89,6 @@ final class StoredTest extends BaseTestCase
 
         $lines[] = '';
         $lines[] = '# The purchase guard: the price a customer saw';
-        $lines[] = 'cart item key ' . new ReflectionClassConstant(Purchases::class, 'PRICE')->getValue();
-        $lines[] = 'order item meta ' . new ReflectionClassConstant(Purchases::class, 'ORDER_PRICE')->getValue();
 
         $lines[] = '';
         $lines[] = '# Files Gaffer reads back (a newer version is refused, older ones are read)';

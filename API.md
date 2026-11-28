@@ -28,8 +28,7 @@ change in a minor release, always with a changelog entry.
 `@experimental` in its docblock (and in `tests/api.txt`) may still change in the next minor, with
 a changelog entry and, where it's mechanical, an automatic migration; from the minor after, it's
 promised like the rest. `doctor` lists the experimental API a theme uses (as info). Search's
-classes carry the marker until gaffer-search 1.0, and `Product::confirm_purchase()` with its two
-notices until a site overrides them.
+classes carry the marker until gaffer-search 1.0.
 
 ## Supported versions
 
@@ -57,11 +56,7 @@ doesn't have (the stored value otherwise, `''` included); `link()` is a string (
 broken data). **Theme subclasses** of `Post` and `Term` (mapped in `theme.types` /
 `theme.terms`) may add methods and override `thumbnail()`; every other public method is
 `final`, and the constructor and factories are not theirs to change. A theme's `product` type
-extends `Types\Product` (WooCommerce; `doctor` checks), which keeps the same rule, plus
-`confirm_purchase()`, `price_changed_notice()` and `order_price_changed_notice()`: overriding `confirm_purchase()` makes Gaffer ask
-it at every step that sells the product (adding to a cart by any route, the cart, the checkout,
-paying an existing order) and refuse a checkout or payment whose price changed since the customer
-saw it. A new public method on
+extends `Types\Product` (WooCommerce; `doctor` checks), which keeps the same rule. A new public method on
 `Post`, `Product`, `Term`, `Attachment` or `Image` (which could clash with a subclass's own method of that
 name) comes only in a major, or in a minor after one minor in which `doctor` warned about theme
 methods with that name.
@@ -140,8 +135,6 @@ written in the new one for the rest of the major, so stored data needs no migrat
   (a composer update changes the PHP at once, the JavaScript with the next build).
 - **Storage formats:** `uploads/gaffer/gaffer/backups/migrate/*.json` (rollback reads old
   backups) and `uploads/gaffer/gaffer/logs/migrate.log`.
-- **Carts and orders** (with a `Product::confirm_purchase()` override): the cart item key
-  `gaffer_price` and the order item meta `_gaffer_price`, the price the customer saw.
 
 ## Cart badge
 

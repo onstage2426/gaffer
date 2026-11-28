@@ -29,8 +29,6 @@ group field_post_type_review__kop
   text field_post_type_review__kop__tekst
 
 # The purchase guard: the price a customer saw
-cart item key gaffer_price
-order item meta _gaffer_price
 
 # Files Gaffer reads back (a newer version is refused, older ones are read)
 uploads/gaffer/gaffer/backups/migrate/*.json (before 2026-11-27 uploads/gaffer/backups/migrate/, read) format 1

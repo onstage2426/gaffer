@@ -8,6 +8,7 @@ use Gaffer\Ajax;
 use Gaffer\AjaxAction;
 use Gaffer\AjaxArguments;
 use Gaffer\Console\ConfigStubs;
+use Gaffer\Console\FinalParentLoaded;
 use Gaffer\Console\Report;
 use Gaffer\Console\Templates;
 use Gaffer\Console\ThemeFiles;
@@ -38,6 +39,8 @@ final class AjaxCheck implements Check
             }
             try {
                 $class = Ajax::action_class($action);
+            } catch (FinalParentLoaded) {
+                continue; // FinalParentCheck reports it
             } catch (Throwable $e) {
                 $report->error('ajax', 'Fails to load: ' . $e->getMessage(), $e->getFile(), $e->getLine());
                 continue;

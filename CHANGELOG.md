@@ -9,6 +9,13 @@ the entries since the version in your `composer.lock` after every
 entry marked *Automated (`<rule>`)* is applied by it (`--write`), and what it can't
 see on your theme it lists as by hand.
 
+## 2026-11-28
+
+- **`doctor` reports a theme class that extends a final Gaffer class** (or overrides a final Gaffer
+  method) as an error, `[final]`, read from the source, and runs the rest of its checks. Before, PHP
+  stopped `doctor` with a fatal error, and with it `php gaffer upgrade --write`, whose rules may be
+  what fixes the class. Nothing to change unless it reports one. Find: `php gaffer doctor`.
+
 ## 2026-11-27
 
 - **`functions.php` loads `vendor/autoload.php` only when Gaffer isn't loaded yet.** `ajax.php` and

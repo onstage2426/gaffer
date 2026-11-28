@@ -23,12 +23,9 @@ if ($theme === false || !is_dir($theme)) {
 array_splice($argv, 1, 1);
 $_SERVER['argv'] = $argv;
 $_SERVER['argc'] = count($argv);
-spl_autoload_register(static function (string $class) use ($theme): void {
-    if (str_starts_with($class, 'Theme\\')) {
-        $file = "{$theme}/app/" . str_replace('\\', '/', substr($class, 6)) . '.php';
-        if (is_file($file)) {
-            require $file;
-        }
-    }
-});
+// The theme's classes through a Composer loader of its own, as on a site (FinalParents::guard() finds
+// a theme file through the registered Composer loaders).
+$loader = new Composer\Autoload\ClassLoader("{$theme}/vendor");
+$loader->addPsr4('Theme\\', "{$theme}/app");
+$loader->register();
 exit(Gaffer\Console\Console::boot($theme));

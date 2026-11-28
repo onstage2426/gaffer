@@ -14,6 +14,7 @@ use Gaffer\Console\Checks\BlocksCheck;
 use Gaffer\Console\Checks\AcfJsonCheck;
 use Gaffer\Console\Checks\Check;
 use Gaffer\Console\Checks\FieldGroupsCheck;
+use Gaffer\Console\Checks\FinalParentCheck;
 use Gaffer\Console\Checks\ConfigCheck;
 use Gaffer\Console\Checks\ReservedCheck;
 use Gaffer\Console\Checks\GuidelinesCheck;
@@ -28,6 +29,8 @@ use Gaffer\Console\Checks\TemplatesCheck;
 use Gaffer\Console\Checks\TexturizeCheck;
 use Gaffer\Console\Checks\WordPressCheck;
 use Gaffer\Console\Env;
+use Gaffer\Console\FinalParentLoaded;
+use Gaffer\Console\FinalParents;
 use Gaffer\Console\Report;
 use Gaffer\Console\Templates;
 use Gaffer\Console\ThemeFiles;
@@ -1097,6 +1100,50 @@ final class ChecksTest extends TestCase
         self::assertFalse(RenderCheck::blank(['bytes' => 10] + $result));
         self::assertFalse(RenderCheck::blank(['http' => 404] + $result));
         self::assertFalse(RenderCheck::blank(['status' => 'redirect', 'http' => 302] + $result));
+    }
+
+    public function test_a_final_gaffer_parent_is_found_without_loading_the_class(): void
+    {
+        mkdir("{$this->theme}/app/Fp", 0755, true);
+        file_put_contents("{$this->theme}/app/Fp/Quote.php", <<<'PHP'
+            <?php
+            namespace Theme\Fp;
+
+            use Gaffer\Forms\FormAction as Base;
+
+            class Quote extends Base {}
+            PHP);
+        file_put_contents("{$this->theme}/app/Fp/Offer.php", <<<'PHP'
+            <?php
+            namespace Theme\Fp;
+
+            class Offer extends \Gaffer\Types\Post
+            {
+                public static function from(int $id): ?static { return null; }
+                public function badge(): string { return "{$this->id}"; }
+            }
+            PHP);
+        file_put_contents("{$this->theme}/app/Fp/Fine.php", "<?php\nnamespace Theme\\Fp;\nclass Fine extends \\Gaffer\\Types\\Post { public function x(): void { new class extends \\Gaffer\\Forms\\FormAction {}; } }\n");
+
+        self::assertSame(
+            "Theme\\Fp\\Offer::from() overrides Gaffer\\Types\\Post::from(), which Gaffer made final: PHP stops with a fatal error wherever it loads\n"
+            . "Theme\\Fp\\Quote extends Gaffer\\Forms\\FormAction, which Gaffer made final: PHP stops with a fatal error wherever it loads",
+            $this->messages(new FinalParentCheck()),
+        );
+
+        // Loading one in the CLI throws instead of PHP's fatal error; the others load.
+        $loader = new \Composer\Autoload\ClassLoader("{$this->theme}/vendor");
+        $loader->addPsr4('Theme\\Fp\\', "{$this->theme}/app/Fp");
+        $loader->register();
+        FinalParents::guard();
+        try {
+            self::assertTrue(class_exists('Theme\\Fp\\Fine'));
+            $this->expectException(FinalParentLoaded::class);
+            $this->expectExceptionMessage('Theme\\Fp\\Quote extends Gaffer\\Forms\\FormAction');
+            class_exists('Theme\\Fp\\Quote');
+        } finally {
+            $loader->unregister();
+        }
     }
 
     private function messages(Check $check): string

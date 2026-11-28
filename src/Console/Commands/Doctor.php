@@ -9,6 +9,7 @@ use Gaffer\Console\Checks\AppCheck;
 use Gaffer\Console\Checks\AssetsCheck;
 use Gaffer\Console\Checks\AjaxCheck;
 use Gaffer\Console\Checks\ContractsCheck;
+use Gaffer\Console\Checks\FinalParentCheck;
 use Gaffer\Console\Checks\FormsCheck;
 use Gaffer\Console\Checks\HtmxCheck;
 use Gaffer\Console\Checks\BlocksCheck;
@@ -32,6 +33,8 @@ use Gaffer\Console\Checks\TexturizeCheck;
 use Gaffer\Console\Checks\WordPressCheck;
 use Gaffer\Console\Baseline;
 use Gaffer\Console\Command;
+use Gaffer\Console\FinalParentLoaded;
+use Gaffer\Console\FinalParents;
 use Gaffer\Console\Report;
 use Gaffer\Console\WordPress;
 use RuntimeException;
@@ -65,14 +68,29 @@ final class Doctor extends Command
         }
         $report = new Report();
 
-        foreach ([new BlocksCheck(), new FieldGroupsCheck(), new AcfJsonCheck(), new AjaxCheck(), new FormsCheck(), new HtmxCheck(), new ConfigCheck(), new SourceCheck(), new TemplatesCheck(), new TagsCheck(), new TexturizeCheck(), new MarkupCheck(), new TemplateGlobalsCheck(), new IncCheck(), new AssetsCheck(), new AppCheck(), new GuidelinesCheck(), new DeprecationsCheck(), new InternalApiCheck(), new ReservedCheck(), new UpgradeCheck(), new ScreenshotCheck(), new SearchCheck()] as $check) {
-            $check->run($report);
+        // A theme class that extends a final Gaffer class is a fatal error wherever it loads: found
+        // from the source first, and loading it throws (FinalParents::guard()), so the rest goes on.
+        FinalParents::guard();
+        foreach ([new FinalParentCheck(), new BlocksCheck(), new FieldGroupsCheck(), new AcfJsonCheck(), new AjaxCheck(), new FormsCheck(), new HtmxCheck(), new ConfigCheck(), new SourceCheck(), new TemplatesCheck(), new TagsCheck(), new TexturizeCheck(), new MarkupCheck(), new TemplateGlobalsCheck(), new IncCheck(), new AssetsCheck(), new AppCheck(), new GuidelinesCheck(), new DeprecationsCheck(), new InternalApiCheck(), new ReservedCheck(), new UpgradeCheck(), new ScreenshotCheck(), new SearchCheck()] as $check) {
+            try {
+                $check->run($report);
+            } catch (FinalParentLoaded $e) {
+                $report->warning('final', 'The ' . new \ReflectionClass($check)->getShortName() . " stopped: it loaded {$e->getMessage()}", $e->source_file, $e->source_line,
+                    'Its other findings are missing until the class loads (the error above).');
+            }
         }
 
         if ($input->getOption('wp')) {
             $url = $input->getOption('url');
-            WordPress::load($url);
-            $wrong = WordPress::wrong_site();
+            try {
+                WordPress::load($url);
+                $wrong = WordPress::wrong_site();
+            } catch (FinalParentLoaded $e) {
+                $report->error('wp', "WordPress couldn't boot the theme: it loaded {$e->getMessage()}", $e->source_file, $e->source_line,
+                    'The WordPress checks were skipped; on the site this is a fatal error on every page.');
+
+                return $report->render($output, $json);
+            }
             if ($wrong !== null) {
                 // Every WordPress check would describe another site: stop here.
                 $report->error('wp', $wrong, null, null, 'Run `php gaffer init --url=<the URL of the site that runs this theme>`; the WordPress checks were skipped.');

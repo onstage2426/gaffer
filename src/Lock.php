@@ -8,7 +8,8 @@ namespace Gaffer;
  * A password in front of the site's pages while it isn't launched: `define('GAFFER_LOCK',
  * '<password>')` in wp-config.php. Visitors get a password form (once: a cookie for 30 days),
  * logged-in users and the CLI (Gaffer's renders) pass, and nothing is indexed or page-cached
- * while it's on. Only pages: wp-admin, wp-login.php, the REST API, ajax.php and the search
+ * while it's on. The form is WordPress's login page (its stylesheet, markup and the `login_head`,
+ * `login_headerurl` and `login_headertext` hooks), so a site's own login styling applies to it too. Only pages: wp-admin, wp-login.php, the REST API, ajax.php and the search
  * endpoint answer as always. Remove the constant at launch.
  *
  * @internal
@@ -68,11 +69,18 @@ final class Lock
         }
         \status_header(403);
         header('Content-Type: text/html; charset=utf-8');
+        \wp_enqueue_style('login');
+        ob_start();
+        \do_action('login_head'); // WordPress's stylesheet, robots, site icon, and a site's own login styling
+        $head = (string) ob_get_clean();
         echo View::fetch('@gaffer/lock.twig', [
             'site' => \get_bloginfo('name'),
+            'lang' => \get_bloginfo('language'),
+            'head' => $head,
+            'logo' => ['url' => (string) \apply_filters('login_headerurl', \home_url('/')), 'text' => (string) \apply_filters('login_headertext', \get_bloginfo('name'))],
             'field' => self::FIELD,
             'invalid' => $sent !== null,
-            'labels' => ['password' => \__('Password:'), 'enter' => \_x('Enter', 'post password form'), 'invalid' => \__('Invalid password.')],
+            'labels' => ['password' => \__('Password'), 'enter' => \_x('Enter', 'post password form'), 'invalid' => \__('Invalid password.')],
         ]);
         exit;
     }

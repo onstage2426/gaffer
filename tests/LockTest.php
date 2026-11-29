@@ -25,16 +25,19 @@ final class LockTest extends TestCase
         $loader = new FilesystemLoader();
         $loader->addPath(dirname(__DIR__) . '/resources/views', 'gaffer');
         $twig = new Environment($loader, ['strict_variables' => true]);
-        $labels = ['password' => 'Wachtwoord:', 'enter' => 'Invoeren', 'invalid' => 'Ongeldig wachtwoord.'];
+        $labels = ['password' => 'Wachtwoord', 'enter' => 'Invoeren', 'invalid' => 'Ongeldig wachtwoord.'];
 
-        $first = $twig->render('@gaffer/lock.twig', ['site' => 'A & B', 'field' => 'gaffer_lock_password', 'invalid' => false, 'labels' => $labels]);
-        $again = $twig->render('@gaffer/lock.twig', ['site' => 'A & B', 'field' => 'gaffer_lock_password', 'invalid' => true, 'labels' => $labels]);
+        $first = $twig->render('@gaffer/lock.twig', ['site' => 'A & B', 'lang' => 'nl-NL', 'head' => '<style>.login{}</style>', 'logo' => ['url' => 'https://example.com/', 'text' => 'A & B'], 'field' => 'gaffer_lock_password', 'invalid' => false, 'labels' => $labels]);
+        $again = $twig->render('@gaffer/lock.twig', ['site' => 'A & B', 'lang' => 'nl-NL', 'head' => '<style>.login{}</style>', 'logo' => ['url' => 'https://example.com/', 'text' => 'A & B'], 'field' => 'gaffer_lock_password', 'invalid' => true, 'labels' => $labels]);
 
         self::assertStringContainsString('<title>A &amp; B</title>', $first);
         self::assertStringContainsString('name="gaffer_lock_password"', $first);
-        self::assertStringContainsString('noindex', $first);
+        self::assertStringContainsString('<html lang="nl-NL">', $first);
+        self::assertStringContainsString('<style>.login{}</style>', $first, 'login_head\'s output, unescaped');
+        self::assertStringContainsString('<body class="login no-js wp-core-ui">', $first);
+        self::assertStringContainsString('id="wp-submit"', $first);
         self::assertStringNotContainsString('Ongeldig', $first);
         self::assertStringContainsString('aria-invalid="true"', $again);
-        self::assertStringContainsString('Ongeldig wachtwoord.', $again);
+        self::assertStringContainsString('<div id="login_error" class="notice notice-error"><p id="gaffer-lock-invalid">Ongeldig wachtwoord.</p></div>', $again);
     }
 }

@@ -1,28 +1,23 @@
-{# The password form of a locked site (Gaffer\Lock). Seen once, before launch. #}
+{# The password form of a locked site (Gaffer\Lock), in WordPress's login markup: its login stylesheet and a site's own login styling (login_head, in head) apply. Seen once, before launch. #}
 <!doctype html>
-<html>
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
 <title>{{ site }}</title>
-<style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;background:#f4f4f5;color:#18181b}
-form{background:#fff;padding:2rem;border-radius:.5rem;box-shadow:0 1px 3px #0002;width:min(20rem,90vw)}
-h1{font-size:1.25rem;margin:0 0 1rem}
-label{display:block;margin-bottom:.25rem}
-input{box-sizing:border-box;width:100%;padding:.5rem;font:inherit;border:1px solid #d4d4d8;border-radius:.25rem}
-button{margin-top:1rem;width:100%;padding:.5rem;font:inherit;border:0;border-radius:.25rem;background:#18181b;color:#fff;cursor:pointer}
-p{color:#b91c1c;margin:.5rem 0 0}
-</style>
+{{ head|raw }}
 </head>
-<body>
-<form method="post">
-    <h1>{{ site }}</h1>
-    <label for="gaffer-lock">{{ labels.password }}</label>
-    <input id="gaffer-lock" type="password" name="{{ field }}" required autofocus{% if invalid %} aria-invalid="true" aria-describedby="gaffer-lock-invalid"{% endif %}>
-    {% if invalid %}<p id="gaffer-lock-invalid">{{ labels.invalid }}</p>{% endif %}
-    <button type="submit">{{ labels.enter }}</button>
-</form>
+<body class="login no-js wp-core-ui">
+<div id="login">
+    <h1 class="wp-login-logo"><a href="{{ logo.url }}">{{ logo.text }}</a></h1>
+    {% if invalid %}<div id="login_error" class="notice notice-error"><p id="gaffer-lock-invalid">{{ labels.invalid }}</p></div>{% endif %}
+    <form name="loginform" id="loginform" method="post">
+        <p>
+            <label for="gaffer-lock">{{ labels.password }}</label>
+            <input id="gaffer-lock" class="input password-input" type="password" name="{{ field }}" size="20" required autofocus{% if invalid %} aria-invalid="true" aria-describedby="gaffer-lock-invalid"{% endif %}>
+        </p>
+        <p class="submit"><input type="submit" id="wp-submit" class="button button-primary button-large" value="{{ labels.enter }}"></p>
+    </form>
+</div>
 </body>
 </html>

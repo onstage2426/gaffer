@@ -25,7 +25,10 @@ see on your theme it lists as by hand.
   plugin's login page didn't allow. Only pages are locked: wp-admin, the REST API, `ajax.php` and
   the search endpoint answer as before. At launch, remove the constant (`doctor --wp` says while
   it's on). A site behind a password plugin can switch: set the constant, deactivate the plugin,
-  purge the page cache.
+  purge the page cache. The form is WordPress's login page (its stylesheet and markup), and it runs
+  `login_head`, `login_headerurl` and `login_headertext`: a site that styles its login page there
+  styles the lock too (a style printed only on a password plugin's own hook, e.g.
+  `password_protected_login_head`, moves to `login_head`).
 
 - **`ai:install` and `ai:update` write for Claude Code only:** the codex and grok adapters are gone
   (no theme used them). A theme with `'codex'` or `'grok'` in `config/ai.php` `agents`: remove

@@ -131,17 +131,6 @@ final class Paths
     }
 
     /**
-     * Where ACF JSON was until 2026-11-22 (storage/acf-json, which GAFFER_STORAGE moved): no longer
-     * read; doctor errors while it has files, `upgrade` moves them to acf-json/.
-     *
-     * @internal
-     */
-    public static function acf_json_before(): string
-    {
-        return self::storage() . '/acf-json';
-    }
-
-    /**
      * The theme's ACF JSON files.
      *
      * @internal

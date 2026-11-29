@@ -23,11 +23,6 @@ final class AcfJsonCheck implements Check
         $blocks = array_flip(BlockFields::names()); // name => directory
         $stays = []; // groups fields/ can't express: "title" (location)
 
-        $before = glob(Paths::acf_json_before() . '/*.json') ?: [];
-        if ($before !== []) {
-            $report->error('acf', 'ACF JSON is still in storage/acf-json/ (' . count($before) . ' file' . (count($before) === 1 ? '' : 's') . '), which Gaffer no longer reads: its field groups, post types and options pages are gone from the site', null, null,
-                'php gaffer upgrade --write moves them to acf-json/ in the theme (or git mv storage/acf-json acf-json).');
-        }
         foreach (Paths::acf_json_files() as $file) {
             $json = (string) file_get_contents($file);
             if (!json_validate($json)) {

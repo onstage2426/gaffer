@@ -18,15 +18,12 @@ use RuntimeException;
  */
 final class Storage
 {
-    /** The theme's storage/ folders tooling writes (theme_dir()): what can be made again, never the site's data. */
-    private const array TOOLING = ['screenshots', 'sessions', 'snapshots', 'updates', 'upgrades'];
-
     private const string MARKER = "# Never commit: private files of this site.\n";
 
     /** Gaffer's own folder in uploads/gaffer/, and the prefix private_dir() refuses. */
     private const string OWN = 'gaffer';
 
-    /** theme_dir()'s folders say so in their .gitignore, so any Gaffer version tells them from private ones. */
+    /** theme_dir()'s folders say so in their .gitignore. */
     private const string TOOLING_MARKER = "# Never commit: Gaffer's tooling, made again on demand.\n";
 
     /**
@@ -62,23 +59,6 @@ final class Storage
     }
 
     /**
-     * Gaffer's files where it kept them before 2026-11-27 (uploads/gaffer/logs/spam.log,
-     * migrate.log, backups/migrate/*.json): still read (migrate backups), doctor gives the mv.
-     *
-     * @internal
-     * @return list<string> paths
-     */
-    public static function gaffer_before(): array
-    {
-        $data = Paths::data();
-
-        return [
-            ...array_values(array_filter(["{$data}/logs/spam.log", "{$data}/logs/migrate.log"], 'is_file')),
-            ...(glob("{$data}/backups/migrate/*.json") ?: []),
-        ];
-    }
-
-    /**
      * A private folder in the theme's storage/ for what can be made again (screenshots, ajax
      * sessions, render snapshots): tooling's, not the site's.
      *
@@ -87,41 +67,8 @@ final class Storage
     public static function theme_dir(string $relative): string
     {
         $relative = self::relative($relative);
-        if (!in_array(explode('/', $relative)[0], self::TOOLING, true)) {
-            throw new \LogicException("storage/{$relative}: add its first folder to Storage::TOOLING (or doctor takes it for a private folder left behind).");
-        }
 
         return self::deny(Paths::storage() . '/' . $relative, self::TOOLING_MARKER);
-    }
-
-    /**
-     * Folders in the theme's storage/ that private_dir() made before 2026-11-23 (no longer used
-     * since 2026-11-27; doctor errors until they're moved): name => path. Tooling's folders
-     * (theme_dir()) aren't listed.
-     *
-     * @internal
-     * @return array<string, string>
-     */
-    public static function before(): array
-    {
-        $found = [];
-        foreach (glob(Paths::storage() . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
-            $name = basename($dir);
-            if (in_array($name, ['cache', 'acf-json', ...self::TOOLING], true)) {
-                continue;
-            }
-            // private_dir() put a deny file in each folder it made (storage/backups/migrate: in both);
-            // a tooling folder's says it's tooling (one a newer Gaffer added counts too).
-            $deny = (string) @file_get_contents("{$dir}/.gitignore");
-            if (str_starts_with($deny, self::TOOLING_MARKER)) {
-                continue;
-            }
-            if (is_file("{$dir}/.gitignore") || glob("{$dir}/*/.gitignore") !== []) {
-                $found[$name] = $dir;
-            }
-        }
-
-        return $found;
     }
 
     private static function relative(string $relative): string

@@ -86,12 +86,10 @@ final class StoredTest extends BaseTestCase
         $lines[] = 'group ' . $group['key'];
         array_push($lines, ...self::keys($group['fields']));
 
-        $lines[] = '';
-        $lines[] = '# The purchase guard: the price a customer saw';
 
         $lines[] = '';
         $lines[] = '# Files Gaffer reads back (a newer version is refused, older ones are read)';
-        $lines[] = 'uploads/gaffer/gaffer/backups/migrate/*.json (before 2026-11-27 uploads/gaffer/backups/migrate/, read) format ' . Backup::FORMAT;
+        $lines[] = 'uploads/gaffer/gaffer/backups/migrate/*.json format ' . Backup::FORMAT;
         $lines[] = Baseline::FILE . ' version ' . Baseline::VERSION;
 
         return implode("\n", $lines) . "\n";

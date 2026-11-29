@@ -28,8 +28,6 @@ repeater field_post_type_review__vragen
 group field_post_type_review__kop
   text field_post_type_review__kop__tekst
 
-# The purchase guard: the price a customer saw
-
 # Files Gaffer reads back (a newer version is refused, older ones are read)
-uploads/gaffer/gaffer/backups/migrate/*.json (before 2026-11-27 uploads/gaffer/backups/migrate/, read) format 1
+uploads/gaffer/gaffer/backups/migrate/*.json format 1
 doctor-baseline.json version 1

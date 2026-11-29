@@ -168,6 +168,19 @@ plain data and only gains keys. A theme listens to these; it never dispatches th
 - **`gaffer-search:results`**, **`gaffer-search:error`**, **`gaffer-search:popstate`** (on the
   search form): the endpoint's answer, the error, the restored params. Experimental with Search.
 
+## Report
+
+With `define('GAFFER_REPORT_KEY', '<at least 32 random characters>');` in `wp-config.php`, a
+monitor that holds the same key can read the site's state: `GET /?gaffer_report=1` (per site on a
+multisite) with the headers `X-Gaffer-Time` (Unix time) and `X-Gaffer-Signature` (hex
+HMAC-SHA256 of `gaffer-report\n{time}` with the key, within five minutes of the site's clock)
+answers JSON, never cached: `format` (1), `time`, `site` (url, name, environment, multisite,
+locked, theme), `gaffer`, `php`, `wordpress`, `woocommerce` (null without), `plugins`, `health`
+(the admin bar's lines and their worst color), `opcache` (null when off or restricted) and
+`watch` (pages worth fetching as a visitor). Keys are only added; a reader ignores the ones it
+doesn't know. A wrong signature answers 403 with the site's `time`; without the key the request
+is an ordinary page. It only reads: nothing it is sent changes the site.
+
 ## Reserved names
 
 So that Gaffer can add something in a 1.x minor without colliding with a theme, these are

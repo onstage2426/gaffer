@@ -11,6 +11,11 @@ see on your theme it lists as by hand.
 
 ## 2026-11-29
 
+- **New: a signed site report for a monitor** (`API.md`, "Report"). With
+  `define('GAFFER_REPORT_KEY', '<key>')` in `wp-config.php`, the holder of the same key reads the
+  site's versions, health lines, OPcache and pages worth watching from `/?gaffer_report=1`. Without
+  the constant nothing changes.
+
 - **`render:diff` (and `php gaffer update`) leave out what changes by itself.** `render:snapshot`
   takes each page twice, and the pages that differed twice more; a change on lines that differed
   between those takes (a random id, a timer, a random list) is left out and counted as "left out

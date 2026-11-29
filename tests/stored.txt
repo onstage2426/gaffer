@@ -31,3 +31,4 @@ group field_post_type_review__kop
 # Files Gaffer reads back (a newer version is refused, older ones are read)
 uploads/gaffer/gaffer/backups/migrate/*.json format 1
 doctor-baseline.json version 1
+site report (/?gaffer_report=1) format 1

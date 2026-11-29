@@ -101,13 +101,38 @@ final class SiteReport
             ],
             'gaffer' => ['version' => Gaffer::version()],
             'php' => ['version' => PHP_VERSION, 'sapi' => PHP_SAPI, 'memory_limit' => (string) ini_get('memory_limit')],
-            'wordpress' => ['version' => (string) $wp_version],
+            // Which server answered: sites on one server share its PHP-FPM and OPcache.
+            'server' => ['hostname' => (string) gethostname(), 'address' => isset($_SERVER['SERVER_ADDR']) ? (string) $_SERVER['SERVER_ADDR'] : null, 'software' => isset($_SERVER['SERVER_SOFTWARE']) ? (string) $_SERVER['SERVER_SOFTWARE'] : null],
+            'wordpress' => ['version' => (string) $wp_version, 'plugins' => self::active_plugins()],
             'woocommerce' => defined('WC_VERSION') ? ['version' => (string) constant('WC_VERSION')] : null,
             'plugins' => ['gaffer-search' => self::plugin_version('gaffer-search/gaffer-search.php')],
             'health' => ['color' => AdminBar::worst(array_values($states))['color'], 'lines' => $states],
             'opcache' => self::opcache(),
             'watch' => self::watch(),
         ];
+    }
+
+    /**
+     * Every active plugin (network-activated ones too) by its slug (its folder, or its file for a
+     * single-file plugin), with its version: what a vulnerability database is matched against.
+     *
+     * @return array<string, string>
+     */
+    private static function active_plugins(): array
+    {
+        if (!function_exists('get_plugins')) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+        $active = [...(array) \get_option('active_plugins', []), ...(\is_multisite() ? array_keys((array) \get_site_option('active_sitewide_plugins', [])) : [])];
+        $all = \get_plugins();
+        $plugins = [];
+        foreach (array_unique(array_filter($active, is_string(...))) as $file) {
+            $slug = str_contains($file, '/') ? dirname($file) : basename($file, '.php');
+            $plugins[$slug] = (string) ($all[$file]['Version'] ?? '');
+        }
+        ksort($plugins);
+
+        return $plugins;
     }
 
     /** An active plugin's version (its header), or null when it isn't active. */

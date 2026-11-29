@@ -175,7 +175,9 @@ monitor that holds the same key can read the site's state: `GET /?gaffer_report=
 multisite) with the headers `X-Gaffer-Time` (Unix time) and `X-Gaffer-Signature` (hex
 HMAC-SHA256 of `gaffer-report\n{time}` with the key, within five minutes of the site's clock)
 answers JSON, never cached: `format` (1), `time`, `site` (url, name, environment, multisite,
-locked, theme), `gaffer`, `php`, `wordpress`, `woocommerce` (null without), `plugins`, `health`
+locked, theme), `gaffer`, `php`, `server` (hostname, address, software), `wordpress` (version,
+`plugins`: every active plugin's slug and version), `woocommerce` (null without), `plugins`
+(Gaffer's plugins), `health`
 (the admin bar's lines and their worst color), `opcache` (null when off or restricted) and
 `watch` (pages worth fetching as a visitor). Keys are only added; a reader ignores the ones it
 doesn't know. A wrong signature answers 403 with the site's `time`; without the key the request

@@ -102,10 +102,13 @@ describe("facet and filter helpers", () => {
         expect(F.getPageNumbers(50, 0, 0)).toEqual([1, 2, "...", 50]);
     });
 
-    test("formatCurrency follows the locale and is empty for no value", () => {
-        expect(F.formatCurrency(19.9)).toBe("€\u00a019,90");
+    test("formatCurrency follows the locale, needs the currency and is empty for no value", () => {
+        document.documentElement.lang = "nl-NL";
+        expect(F.formatCurrency(19.9, { currency: "EUR" })).toBe("€\u00a019,90");
         expect(F.formatCurrency(19.9, { locale: "en-US", currency: "USD" })).toBe("$19.90");
-        expect(F.formatCurrency(null)).toBe("");
+        expect(F.formatCurrency(null, { currency: "EUR" })).toBe("");
+        expect(() => F.formatCurrency(19.9)).toThrow("needs the currency");
+        document.documentElement.lang = "";
     });
 });
 

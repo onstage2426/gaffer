@@ -298,7 +298,8 @@ Alpine.data("archive", (options) => archive({
   @click.prevent="goTo(page)">`: `pageUrl()` follows the visitor's search after
   paging and filtering, `search.page_url()` is the server's first render.
 - A searchbar spreads `createAlpineSearch({ minQueryLength: 1 })` and adds its
-  UI state; `getFacetOptions()`, `formatCurrency()`,
+  UI state; `getFacetOptions()`, `formatCurrency(v, { currency: "EUR" })` (the
+  currency is required),
   `createDualRangeSlider()` (`slider.syncFromStats(data.facetStats.price)`),
   `getPageNumbers()` are there too (starting styles for the slider:
   `vendor/onstage2426/gaffer/resources/js/search/range-slider.css`). Filters, pages, back/forward and the

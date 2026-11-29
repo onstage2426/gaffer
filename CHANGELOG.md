@@ -11,6 +11,12 @@ see on your theme it lists as by hand.
 
 ## 2026-11-29
 
+- **`formatCurrency()` (`@gaffer/search.js`) needs the currency**, and without a `locale` it uses the
+  page's language, else the browser's (before: EUR and nl-NL). Find:
+  `grep -rn "formatCurrency(" assets/js`; before `formatCurrency(v)`, after
+  `formatCurrency(v, { currency: "EUR" })`. Without it the call throws (the price slider shows no
+  values): check the price filter after the next build.
+
 - **`Search::count()` is removed** (no theme used it) **and `Search::facet_counts()` returns null when
   the search can't run** (an index still building), as it did without the plugin, instead of empty
   counts that read as "none". Find: `grep -rn "Search::count\|facet_counts" app inc views`; a

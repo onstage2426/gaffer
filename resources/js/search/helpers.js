@@ -203,8 +203,8 @@ function createGafferSearchError(status, body) {
  * `labels` for that field (the value itself when it has none).
  * @param {Object<string, number>} facetCounts
  * @param {"count"|"alpha"|"index"} [sort] - "count" (default): count descending.
- *   "alpha": label ascending, locale `document.documentElement.lang || "nl-NL"`
- *   (same convention as formatCurrency()). "index": as returned by the
+ *   "alpha": label ascending, in the page's language (`<html lang>`, else the browser's;
+ *   as formatCurrency()). "index": as returned by the
  *   response (insertion order), unsorted.
  * @param {Object<string, string>} [labels] - value → name, e.g. `data.labels.brand`.
  * @returns {{value: string, label: string, count: number}[]}
@@ -212,7 +212,7 @@ function createGafferSearchError(status, body) {
 function getFacetOptions(facetCounts, sort = "count", labels = {}) {
     const options = Object.entries(facetCounts ?? {}).map(([value, count]) => ({ value, label: labels?.[value] ?? value, count }));
     if (sort === "alpha") {
-        const locale = document.documentElement.lang || "nl-NL";
+        const locale = pageLocale();
         options.sort((a, b) => a.label.localeCompare(b.label, locale));
     } else if (sort === "count") {
         options.sort((a, b) => b.count - a.count);
@@ -220,13 +220,22 @@ function getFacetOptions(facetCounts, sort = "count", labels = {}) {
     return options;
 }
 
-/** Format a numeric value as currency, e.g. for a price range filter. */
-function formatCurrency(value, { locale, currency = "EUR", maximumFractionDigits = 2 } = {}) {
+// The page's language (`<html lang>`), else the browser's.
+function pageLocale() {
+    return document.documentElement.lang || navigator.language;
+}
+
+/**
+ * Format a numeric value as currency, e.g. for a price range filter: `formatCurrency(19.9,
+ * { currency: "EUR" })`. The currency is required (no shop's currency is assumed); the locale is
+ * the page's language unless given.
+ */
+function formatCurrency(value, { locale, currency, maximumFractionDigits = 2 } = {}) {
+    if (!currency) {
+        throw new TypeError('formatCurrency(value, { currency }) needs the currency, e.g. { currency: "EUR" }');
+    }
     if (value == null) return "";
-    return new Intl.NumberFormat(
-        locale || document.documentElement.lang || "nl-NL",
-        { style: "currency", currency, maximumFractionDigits },
-    ).format(value);
+    return new Intl.NumberFormat(locale || pageLocale(), { style: "currency", currency, maximumFractionDigits }).format(value);
 }
 
 // An open end of a range: unset, or an empty input's "".

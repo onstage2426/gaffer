@@ -8,7 +8,6 @@ use Gaffer\BlockFields;
 use Gaffer\Console\Baseline;
 use Gaffer\Console\Migrate\Backup;
 use Gaffer\FieldGroups;
-use Gaffer\HealthReport;
 use Gaffer\Paths;
 use PHPUnit\Framework\TestCase as BaseTestCase;
 use ReflectionClassConstant;
@@ -94,7 +93,6 @@ final class StoredTest extends BaseTestCase
         $lines[] = '# Files Gaffer reads back (a newer version is refused, older ones are read)';
         $lines[] = 'uploads/gaffer/gaffer/backups/migrate/*.json (before 2026-11-27 uploads/gaffer/backups/migrate/, read) format ' . Backup::FORMAT;
         $lines[] = Baseline::FILE . ' version ' . Baseline::VERSION;
-        $lines[] = 'health --json format ' . HealthReport::FORMAT;
 
         return implode("\n", $lines) . "\n";
     }

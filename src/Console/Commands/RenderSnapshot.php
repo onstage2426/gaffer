@@ -84,14 +84,20 @@ final class RenderSnapshot extends Command
             return [$rendered, array_map(Snapshot::page(...), $rendered)];
         };
         [$rendered, $pages] = $take($paths);
+        $noise_ignore = '';
         if (!$input->getOption('once')) {
-            $pages = Snapshot::with_again($pages, $take($paths)[1]);
+            // Only the noisy lines' numbers are kept, not the takes: a large site's pages four
+            // times over don't fit in memory.
+            $ignore = RenderDiff::ignore_list();
+            $first = [];
+            $noisy = Snapshot::mark_noise($pages, $take($paths)[1], $ignore, $first);
             // Two more takes of the pages that changed by themselves: a random pick that happened
             // to be the same in both takes would otherwise count as stable.
-            $noisy = Snapshot::noisy_paths($pages);
             for ($i = 0; $i < 2 && $noisy !== []; $i++) {
-                $pages = Snapshot::with_again($pages, $take($noisy)[1]);
+                Snapshot::mark_noise($pages, $take($noisy)[1], $ignore, $first);
             }
+            unset($first);
+            $noise_ignore = RenderDiff::fingerprint($ignore);
         }
         RenderDiff::warn_without_engine($rendered, $output);
 
@@ -101,7 +107,7 @@ final class RenderSnapshot extends Command
             return self::FAILURE;
         }
 
-        new Snapshot($name, is_string($from) ? $from : 'rendered' . (!$visitor->is_anonymous() ? ' ' . $visitor->label() : ''), gmdate('c'), $pages, $visitor)->save();
+        new Snapshot($name, is_string($from) ? $from : 'rendered' . (!$visitor->is_anonymous() ? ' ' . $visitor->label() : ''), gmdate('c'), $pages, $visitor, $noise_ignore)->save();
 
         foreach ($pages as $path => $page) {
             if ($page['error'] !== null) {

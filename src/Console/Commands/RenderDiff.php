@@ -61,11 +61,7 @@ final class RenderDiff extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $select = $input->getOption('select');
-        $ignore = [
-            ...self::IGNORE,
-            ...array_values(array_map('strval', (array) (Config::get('console.render_ignore') ?? []))),
-            ...array_values(array_map('strval', (array) $input->getOption('ignore'))),
-        ];
+        $ignore = self::ignore_list(array_values(array_map('strval', (array) $input->getOption('ignore'))));
         $json = (bool) $input->getOption('json');
         $max = max(1, (int) $input->getOption('lines'));
         // Trouble (exit 2) is said as JSON too with --json: stdout is always one object.
@@ -107,7 +103,9 @@ final class RenderDiff extends Command
         $differ = 0;
         $hidden = 0;
         $quiet = 0;
-        $noise = !$input->getOption('show-noise');
+        // The snapshot's noisy lines are numbered in pages normalized as this run does only without
+        // --select and with the same ignore list (an older snapshot's extra takes are compared here).
+        $noise = !$input->getOption('show-noise') && $select === null && $snapshot->noise_ignore === self::fingerprint($ignore);
         $groups = [];
         foreach ($snapshot->pages as $path => $before) {
             $after = Snapshot::page($now[$path]);
@@ -182,7 +180,38 @@ final class RenderDiff extends Command
     }
 
     /**
-     * @param array{http: int, redirect: ?string, error: ?string, html: string, again?: list<string>} $before
+     * Gaffer's patterns, the theme's (console.render_ignore) and these.
+     *
+     * @param list<string> $extra
+     * @return list<string>
+     */
+    public static function ignore_list(array $extra = []): array
+    {
+        return [...self::IGNORE, ...array_values(array_map('strval', (array) (Config::get('console.render_ignore') ?? []))), ...$extra];
+    }
+
+    /** @param list<string> $ignore */
+    public static function fingerprint(array $ignore): string
+    {
+        return sha1(implode("\n", $ignore));
+    }
+
+    /**
+     * A page as the lines render:diff compares: without the ignored matches, only the selected
+     * elements, normalized.
+     *
+     * @param list<string> $ignore
+     * @return list<string>
+     */
+    public static function lines_of(string $html, ?string $select, array $ignore): array
+    {
+        $html = HtmlDiff::without($html, $ignore);
+
+        return HtmlDiff::lines($select !== null ? implode("\n", HtmlDiff::select_all($html, $select)) : $html);
+    }
+
+    /**
+     * @param array{http: int, redirect: ?string, error: ?string, html: string, noisy?: list<int>} $before
      * @param array{http: int, redirect: ?string, error: ?string, html: string} $after
      * @param list<string> $ignore
      * @param-out int $quiet changes left out on lines the snapshot's second take changed by itself
@@ -202,16 +231,9 @@ final class RenderDiff extends Command
             $changes[] = '…';
         }
 
-        $lines = static function (string $page) use ($select, $ignore): array {
-            $page = HtmlDiff::without($page, $ignore);
-            return HtmlDiff::lines($select !== null ? implode("\n", HtmlDiff::select_all($page, $select)) : $page);
-        };
-        $old = $lines($before['html']);
-        $noisy = [];
-        foreach ($noise ? $before['again'] ?? [] : [] as $again) {
-            $noisy += HtmlDiff::noisy($old, $lines($again));
-        }
-        array_push($changes, ...HtmlDiff::diff($old, $lines($after['html']), 2, PHP_INT_MAX, $noisy, $quiet));
+        $old = self::lines_of($before['html'], $select, $ignore);
+        $noisy = $noise ? array_fill_keys($before['noisy'] ?? [], true) : [];
+        array_push($changes, ...HtmlDiff::diff($old, self::lines_of($after['html'], $select, $ignore), 2, PHP_INT_MAX, $noisy, $quiet));
 
         return $changes;
     }

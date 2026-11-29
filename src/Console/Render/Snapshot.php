@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Gaffer\Console\Render;
 
+use Gaffer\Console\Commands\RenderDiff;
+
 use Gaffer\Storage;
 use InvalidArgumentException;
 use RuntimeException;
@@ -12,7 +14,7 @@ use RuntimeException;
  * A saved render of pages (render:snapshot) to compare against later (render:diff):
  * storage/snapshots/{name}.json, never committed (it's site content).
  *
- * @phpstan-type Page array{http: int, redirect: ?string, error: ?string, html: string, again?: list<string>}
+ * @phpstan-type Page array{http: int, redirect: ?string, error: ?string, html: string, noisy?: list<int>}
  */
 final class Snapshot
 {
@@ -31,6 +33,8 @@ final class Snapshot
         public readonly string $created,
         public readonly array $pages,
         ?Visitor $visitor = null,
+        /** The ignore list (RenderDiff::fingerprint()) the pages' `noisy` lines were numbered with; '' without them. */
+        public readonly string $noise_ignore = '',
     ) {
         $this->visitor = $visitor ?? Visitor::anonymous();
     }
@@ -47,7 +51,7 @@ final class Snapshot
     public function save(): string
     {
         $file = self::file($this->name);
-        $json = json_encode(['format' => self::FORMAT, 'source' => $this->source, 'created' => $this->created, 'visitor' => $this->visitor->to_array(), 'pages' => $this->pages], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        $json = json_encode(['format' => self::FORMAT, 'source' => $this->source, 'created' => $this->created, 'visitor' => $this->visitor->to_array(), 'noise_ignore' => $this->noise_ignore, 'pages' => $this->pages], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         if ($json === false || file_put_contents($file, $json) === false) {
             throw new RuntimeException("Could not write {$file}");
         }
@@ -84,20 +88,32 @@ final class Snapshot
         }
 
         $pages = [];
+        $noise_ignore = is_string($data['noise_ignore'] ?? null) ? $data['noise_ignore'] : '';
         foreach ($data['pages'] as $path => $page) {
             $pages[(string) $path] = [
                 'http' => (int) ($page['http'] ?? 0),
                 'redirect' => is_string($page['redirect'] ?? null) ? $page['redirect'] : null,
                 'error' => is_string($page['error'] ?? null) ? $page['error'] : null,
                 'html' => (string) ($page['html'] ?? ''),
-                // More takes, kept only where they differ from the first: what changes by itself.
-                ...(is_array($page['again'] ?? null) ? ['again' => array_values(array_filter($page['again'], is_string(...)))] : []),
+                ...(is_array($page['noisy'] ?? null) ? ['noisy' => array_values(array_filter($page['noisy'], is_int(...)))] : []),
             ];
+            // A snapshot of 2026-11-29 kept the extra takes themselves (`again`): their noisy lines,
+            // numbered with today's ignore list.
+            if (is_array($page['again'] ?? null) && $pages[(string) $path]['html'] !== '') {
+                $ignore = RenderDiff::ignore_list();
+                $first = RenderDiff::lines_of($pages[(string) $path]['html'], null, $ignore);
+                $noisy = [];
+                foreach (array_filter($page['again'], is_string(...)) as $again) {
+                    $noisy += HtmlDiff::noisy($first, RenderDiff::lines_of($again, null, $ignore));
+                }
+                $pages[(string) $path]['noisy'] = array_keys($noisy);
+                $noise_ignore = RenderDiff::fingerprint($ignore);
+            }
         }
 
         $visitor = Visitor::from_array(is_array($data['visitor'] ?? null) ? $data['visitor'] : []);
 
-        return new self($name, (string) ($data['source'] ?? ''), (string) ($data['created'] ?? ''), $pages, $visitor);
+        return new self($name, (string) ($data['source'] ?? ''), (string) ($data['created'] ?? ''), $pages, $visitor, $noise_ignore);
     }
 
     /**
@@ -116,34 +132,33 @@ final class Snapshot
     }
 
     /**
-     * The pages with another take of each (same code, right after) added where its HTML differs
-     * from the first: render:diff then leaves out changes on lines that vary by themselves.
+     * Another take of these pages (same code, right after) marks the lines that differ from the
+     * first take as noisy (render:diff leaves out changes on them). $first: the first take's lines
+     * per path, filled as needed; returns the paths whose take differed.
      *
      * @param array<string, Page> $pages
-     * @param array<string, Page> $again
-     * @return array<string, Page>
-     */
-    public static function with_again(array $pages, array $again): array
-    {
-        foreach ($pages as $path => $page) {
-            $html = $again[$path]['html'] ?? null;
-            if (is_string($html) && $html !== '' && $page['error'] === null && $html !== $page['html']) {
-                $pages[$path]['again'] = [...$page['again'] ?? [], $html];
-            }
-        }
-
-        return $pages;
-    }
-
-    /**
-     * The paths whose takes differed.
-     *
-     * @param array<string, Page> $pages
+     * @param array<string, Page> $take
+     * @param list<string> $ignore
+     * @param array<string, list<string>> $first
+     * @param-out array<string, Page> $pages
      * @return list<string>
      */
-    public static function noisy_paths(array $pages): array
+    public static function mark_noise(array &$pages, array $take, array $ignore, array &$first): array
     {
-        return array_keys(array_filter($pages, static fn(array $page): bool => ($page['again'] ?? []) !== []));
+        $differed = [];
+        foreach ($take as $path => $page) {
+            $html = $page['html'];
+            if (!isset($pages[$path]) || $pages[$path]['error'] !== null || $html === '' || $html === $pages[$path]['html']) {
+                continue;
+            }
+            $first[$path] ??= RenderDiff::lines_of($pages[$path]['html'], null, $ignore);
+            $noisy = array_fill_keys($pages[$path]['noisy'] ?? [], true) + HtmlDiff::noisy($first[$path], RenderDiff::lines_of($html, null, $ignore));
+            ksort($noisy);
+            $pages[$path]['noisy'] = array_keys($noisy);
+            $differed[] = $path;
+        }
+
+        return $differed;
     }
 
     /**

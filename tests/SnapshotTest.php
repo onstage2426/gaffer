@@ -60,4 +60,38 @@ final class SnapshotTest extends TestCase
             }
         }
     }
+
+    public function test_only_the_noisy_lines_are_kept(): void
+    {
+        $html = static fn(string $id, string $title): string => "<h1>{$title}</h1><label for=\"q-{$id}\">Aantal</label><footer>f</footer>";
+        $pages = ['/' => ['http' => 200, 'redirect' => null, 'error' => null, 'html' => $html('1', 'Tegels')], '/b/' => ['http' => 200, 'redirect' => null, 'error' => null, 'html' => '<p>b</p>']];
+        $take = ['/' => [...$pages['/'], 'html' => $html('2', 'Tegels')], '/b/' => $pages['/b/']];
+        $first = [];
+        $ignore = \Gaffer\Console\Commands\RenderDiff::ignore_list();
+
+        self::assertSame(['/'], Snapshot::mark_noise($pages, $take, $ignore, $first));
+        self::assertSame([3], $pages['/']['noisy'], 'the label line, by number; not the html');
+        self::assertArrayNotHasKey('noisy', $pages['/b/']);
+        Snapshot::mark_noise($pages, ['/' => [...$pages['/'], 'html' => $html('3', 'Tegels')]], $ignore, $first);
+        self::assertSame([3], $pages['/']['noisy']);
+
+        $saved = new Snapshot('t', 'rendered', 'x', $pages, null, \Gaffer\Console\Commands\RenderDiff::fingerprint($ignore));
+        $json = json_encode(['format' => 1, 'source' => 'rendered', 'created' => 'x', 'visitor' => [], 'noise_ignore' => $saved->noise_ignore, 'pages' => $pages]);
+        $read = Snapshot::read('t', (string) $json);
+        self::assertSame([3], $read->pages['/']['noisy']);
+        self::assertSame($saved->noise_ignore, $read->noise_ignore);
+    }
+
+    public function test_a_snapshot_with_the_takes_themselves_is_read_as_noisy_lines(): void
+    {
+        // As taken by the release of 2026-11-29 (the takes kept as `again`).
+        $json = json_encode(['format' => 1, 'source' => 'rendered', 'created' => 'x', 'visitor' => [], 'pages' => ['/' => [
+            'http' => 200, 'redirect' => null, 'error' => null,
+            'html' => '<h1>T</h1><label for="q-1">A</label>', 'again' => ['<h1>T</h1><label for="q-2">A</label>'],
+        ]]]);
+        $read = Snapshot::read('t', (string) $json);
+
+        self::assertSame([3], $read->pages['/']['noisy']);
+        self::assertSame(\Gaffer\Console\Commands\RenderDiff::fingerprint(\Gaffer\Console\Commands\RenderDiff::ignore_list()), $read->noise_ignore);
+    }
 }

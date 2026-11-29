@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Gaffer\Console\Upgrade;
 
-use Gaffer\Console\Upgrade\Rules;
 use RuntimeException;
 
 /**
@@ -16,38 +15,27 @@ use RuntimeException;
  */
 final class Upgrader
 {
-    /** @return list<Rule> oldest first */
+    /**
+     * Every rule, oldest first. Empty since the 1.0 preparations: every site had applied the 0.x
+     * rules; a 1.x change a theme must make adds its rule here (`src/Console/Upgrade/Rules/`).
+     *
+     * @return list<Rule>
+     */
     public static function rules(): array
     {
-        return [
-            new Rules\AcfJsonFolder(),
-            new Rules\ViteRolldown(),
-            new Rules\BlockBoilerplate(),
-            new Rules\FormActionFolder(),
-            new Rules\FileInputs(),
-            new Rules\ProductType(),
-            new Rules\EditorStylesheet(),
-            new Rules\CartAdd(),
-            new Rules\CartBadge(),
-            new Rules\Notices(),
-            new Rules\MenuChildren(),
-            new Rules\ContentMarkup(),
-            new Rules\FormActionFinal(),
-            new Rules\SearchValues(),
-            new Rules\VendorLink(),
-            new Rules\AutoloadOnce(),
-        ];
+        return [];
     }
 
     /**
      * The changes and by-hand items of every rule (or one) that finds something.
      *
+     * @param ?list<Rule> $rules rules() unless given (tests)
      * @return array<string, array{rule: Rule, changes: list<Change>, by_hand: list<string>}>
      */
-    public static function plan(Theme $theme, ?string $only = null): array
+    public static function plan(Theme $theme, ?string $only = null, ?array $rules = null): array
     {
         $plan = [];
-        foreach (self::rules() as $rule) {
+        foreach ($rules ?? self::rules() as $rule) {
             if ($only !== null && $rule->id() !== $only) {
                 continue;
             }

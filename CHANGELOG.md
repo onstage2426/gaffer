@@ -11,6 +11,11 @@ see on your theme it lists as by hand.
 
 ## 2026-11-29
 
+- **`doctor --wp` and `php gaffer update` render one product of each kind the shop has** (simple,
+  variable, grouped, external, on sale, out of stock, on backorder, without image, password
+  protected), not only the newest. A product template error in a branch the newest product didn't
+  take now shows as a doctor error. Nothing to change; a first `doctor --wp` may find one.
+
 - **New: the `gaffer_search_seo` filter** changes what a search archive tells search engines
   (canonical, indexable, page links): `API.md`, "Hooks". Every tag follows it. A theme that
   overrides Yoast's canonical, robots or rel prev/next for the archive itself: move that into this

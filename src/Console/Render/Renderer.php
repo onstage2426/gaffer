@@ -38,8 +38,9 @@ final class Renderer
     ) {}
 
     /**
-     * doctor's sample: the front page, a search, a 404, up to MAX_PAGES pages, and one of
-     * each public post type, archive and taxonomy.
+     * doctor's sample (and render:snapshot's, so `update` compares the same): the front page, a
+     * search, a 404, up to MAX_PAGES pages, one of each public post type, archive and taxonomy,
+     * and with WooCommerce one product of each kind the shop has (products()).
      *
      * @return list<string>
      */
@@ -78,7 +79,43 @@ final class Renderer
             }
         }
 
-        return self::paths($urls);
+        return self::paths([...$urls, ...self::products()]);
+    }
+
+    /**
+     * One published product of each kind the shop has: each kind takes another branch of the
+     * product template (a variation form, a sale price, the stock message, the password form, the
+     * placeholder image). A kind the shop doesn't have is skipped. The newest of each, so the
+     * sample follows the shop; one update compares the same paths (the snapshot keeps them).
+     *
+     * @return list<string>
+     */
+    private static function products(): array
+    {
+        if (!post_type_exists('product')) {
+            return [];
+        }
+        $type = static fn(string $slug): array => ['tax_query' => [['taxonomy' => 'product_type', 'field' => 'slug', 'terms' => $slug]]];
+        $stock = static fn(string $status): array => ['meta_query' => [['key' => '_stock_status', 'value' => $status]]];
+        $on_sale = function_exists('wc_get_product_ids_on_sale') ? wc_get_product_ids_on_sale() : [];
+        $kinds = [
+            $type('simple'),
+            $type('variable'),
+            $type('grouped'),
+            $type('external'),
+            ...($on_sale !== [] ? [['post__in' => $on_sale]] : []),
+            $stock('outofstock'),
+            $stock('onbackorder'),
+            ['meta_query' => [['key' => '_thumbnail_id', 'compare' => 'NOT EXISTS']]],
+            ['has_password' => true],
+        ];
+        $urls = [];
+        foreach ($kinds as $kind) {
+            $found = get_posts(['post_type' => 'product', 'post_status' => 'publish', 'numberposts' => 1, 'has_password' => false, ...$kind]);
+            $urls[] = $found ? get_permalink($found[0]) : null;
+        }
+
+        return array_values(array_filter($urls, is_string(...)));
     }
 
     /**

@@ -7,7 +7,6 @@ namespace Gaffer\Console\Commands;
 use Gaffer\Console\Command;
 use Gaffer\Console\Render\BrowserPage;
 use Gaffer\Console\Render\Visitor;
-use Gaffer\Console\Render\StagedTheme;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -34,7 +33,6 @@ final class RenderStyles extends Command
         $this->addOption('width', null, InputOption::VALUE_REQUIRED, 'Viewport width', '1440');
         $this->addOption('children', null, InputOption::VALUE_NONE, "Also each match's children's boxes");
         $this->addOption('session', null, InputOption::VALUE_REQUIRED, 'A path as the visitor of this ajax:call session');
-        $this->addOption('theme', null, InputOption::VALUE_REQUIRED, 'Render a full copy of the theme next to it, with its own assets');
         $this->addOption('json', null, InputOption::VALUE_NONE, 'Print the result as JSON (the gaffer-styles MCP tool)');
     }
 
@@ -93,16 +91,15 @@ final class RenderStyles extends Command
     }
 
     /**
-     * A target as the browser script takes it (a path rendered with --session/--theme).
+     * A target as the browser script takes it (a path rendered with --session).
      *
      * @return array<string, mixed>|string
-     * @throws \InvalidArgumentException for an unknown session or staged theme
+     * @throws \InvalidArgumentException for an unknown session
      */
     public static function page(string $target, InputInterface $input, string $name = 'page'): array|string
     {
         $visitor = Visitor::from(null, [], $input->getOption('session'));
-        $entry = is_string($theme = $input->getOption('theme')) ? StagedTheme::entry($theme) : null;
 
-        return BrowserPage::target($target, is_string($url = $input->getOption('url')) ? $url : null, $visitor, $entry, $name);
+        return BrowserPage::target($target, is_string($url = $input->getOption('url')) ? $url : null, $visitor, $name);
     }
 }

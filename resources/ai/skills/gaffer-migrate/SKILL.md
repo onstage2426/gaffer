@@ -1,6 +1,6 @@
 ---
 name: gaffer-migrate
-description: Change what's stored in a Gaffer site's content (rename or remove an ACF block or field, change a field's type, move a field group from the ACF UI to fields.php or fields/) and compare rendered pages before and after a change or a move to new code (render:snapshot, render:diff, a staged theme copy). Use before any of those.
+description: Change what's stored in a Gaffer site's content (rename or remove an ACF block or field, change a field's type, move a field group from the ACF UI to fields.php or fields/) and compare rendered pages before and after a change or a move to new code (render:snapshot, render:diff). Use before any of those.
 ---
 
 # Gaffer content migrations and render comparison
@@ -109,23 +109,10 @@ php gaffer migrate:rollback <backup>                                  # undo one
   before changing code or content, `php gaffer render:diff` afterwards (see
   below). When moving a site to new code, snapshot the live site with
   `--from=<url>` and diff this copy against it. On a site without staging,
-  stage the change in a full copy of the theme next to it (`cp -r theme
-  theme-stage`, `vendor/` included), edit the copy, then `php gaffer
-  render:snapshot` and `php gaffer render:diff --theme=theme-stage` from the
-  live theme: staged against live, before switching. No throwaway compare
-  scripts. A redesign changes every page, so the diff says nothing there:
-  compare `render:screenshot` (with `--theme=theme-stage`) instead.
-- **Running from the copy:** `php gaffer` in `theme-stage` (when the copy
-  has the active theme's `Theme Name`) loads WordPress with the copy as the
-  active theme, the live theme's menus and customizer settings, and no
-  persistent object cache (Redis): `doctor --wp`, `render:*` and
-  `config:show` see the copy, and nothing it computes lands in the live
-  site's cache. For WP-CLI (building search indexes before the switch) the
-  same with `wp --require=vendor/onstage2426/gaffer/bin/stage.php …`, checked
-  by `wp --require=… eval 'echo get_stylesheet();'`. `migrate:* --run` is
-  refused there (the live cache wouldn't see the writes): run migrations
-  from the active theme, after the deploy. The live site keeps the active
-  theme until you switch.
+  change the live theme in small committed steps: snapshot, change, diff,
+  and `git revert` a step that differs where it shouldn't. No throwaway
+  compare scripts. A redesign changes every page, so the diff says nothing
+  there: compare `render:screenshot` before and after instead.
 - `--run`'s own backup covers what it changes (`migrate:rollback`): a dev
   site needs no database dump. On a live site make one first anyway, and run it right after
   deploying the code (until then a renamed field shows empty).
@@ -138,8 +125,8 @@ php gaffer migrate:rollback <backup>                                  # undo one
 
 ## Comparing rendered pages
 
-`render:snapshot [name] [--block=] [--page=] [--user=] [--cart=] [--session=] [--theme=] [--from=]` /
-`render:diff [name] [--select=] [--ignore=] [--lines=] [--theme=] [--json]`
+`render:snapshot [name] [--block=] [--page=] [--user=] [--cart=] [--session=] [--from=]` /
+`render:diff [name] [--select=] [--ignore=] [--lines=] [--json]`
 
 - **`render:snapshot`** saves the HTML of doctor's URL sample, every published
   post (any public type) using an ACF block (or only `--block`), and each
@@ -149,8 +136,6 @@ php gaffer migrate:rollback <backup>                                  # undo one
     (nothing is written: no session, saved carts untouched), or
     `--session=<name>` (an `ajax:call` session's cookies).
     `render:diff` renders as the same visitor.
-  - `--theme=<dir>`: a full staged copy of the theme next to it (its directory
-    name reads as the live theme's in the comparison).
   - `--from=<site>`: fetched over HTTP (the live site on the old code).
 - **`render:diff`** renders the same pages the same way again and shows the
   differences: entities and whitespace normalized, each distinct change once

@@ -32,7 +32,7 @@ final class BrowserPage
      * @param Visitor|null $visitor who renders a path (a session's cookies go to the browser too)
      * @return array<string, mixed>|string
      */
-    public static function target(string $target, ?string $url = null, ?Visitor $visitor = null, ?string $entry = null, string $name = 'page'): array|string
+    public static function target(string $target, ?string $url = null, ?Visitor $visitor = null, string $name = 'page'): array|string
     {
         if (preg_match('#^https?://#i', $target)) {
             return ['url' => $target, 'cookies' => self::design_cookies($target)];
@@ -49,7 +49,7 @@ final class BrowserPage
             return ['url' => 'file://' . $file, 'cookies' => []];
         }
 
-        $render = new Renderer($url, static fn(string $p) => null, $visitor, $entry)->render([$target], true, as_live: false)[$target];
+        $render = new Renderer($url, static fn(string $p) => null, $visitor)->render([$target], true)[$target];
         if (is_string($render)) {
             return "The render of {$target} failed: {$render}";
         }

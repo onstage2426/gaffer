@@ -31,7 +31,7 @@ final class Session
 
     /**
      * The cookies of the jar at this path (render:page --session-file: the parent resolves the
-     * name in its own theme's storage, so a staged copy's render reads the live theme's jar).
+     * name in its theme's storage).
      *
      * @return array<string, string>
      */

@@ -44,12 +44,6 @@ abstract class MigrateCommand extends Command
         } catch (RuntimeException $e) {
             $migration->problem($e->getMessage());
         }
-        $staged = WordPress::staged_from();
-        if ($staged !== null && $input->getOption('run')) {
-            // A staged copy keeps its cache writes to itself (WordPress::as_this_theme(), OverlayObjectCache): migrate from the live theme.
-            $migration->problem("This is a staged copy of the active theme \"{$staged}\": run migrations from the active theme, after the deploy (a dry run here is fine)");
-        }
-
         return $migration->finish($output, (bool) $input->getOption('run'));
     }
 

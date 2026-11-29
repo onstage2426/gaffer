@@ -327,13 +327,11 @@ Alpine.data("archive", (options) => archive({
 does nothing for a theme without `config/search.php`, and every process
 (renders, `doctor --wp`, WP-CLI) then sees it; a plugin activated only for one
 process (a prepend) isn't active in the renders it starts, which `doctor --wp`
-reports. Stage the theme (`cp -r theme theme-stage`, see `gaffer-migrate`):
-`php gaffer` in the copy runs it as the active theme without the object cache,
-and builds the index before the switch with `wp
---require=vendor/onstage2426/gaffer/bin/stage.php gaffer-search rebuild`.
-Content edited between that build and the switch isn't tracked: right after
-the switch, `wp gaffer-search verify --fix` updates what differs (one full
-verify, then only the fixed documents are checked again). Snapshot the live
+reports. Deploy `config/search.php` with its `indexes` first, without `archive`
+(the shop answers 503 until its index is built) and without templates that
+read the search: the index is built in the background (`wp gaffer-search status`, or
+`wp gaffer-search rebuild <index>` to build it now). Switch the templates once
+it's built, then `wp gaffer-search verify --fix` for what changed meanwhile. Snapshot the live
 site first (`render:snapshot --from`), compare searches and archive counts
 after.
 

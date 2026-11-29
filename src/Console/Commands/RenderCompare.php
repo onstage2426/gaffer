@@ -33,7 +33,6 @@ final class RenderCompare extends Command
         $this->addOption('width', null, InputOption::VALUE_REQUIRED, 'Viewport width', '1440');
         $this->addOption('within', null, InputOption::VALUE_REQUIRED, 'Compare only inside the first match of this selector on both pages, e.g. footer');
         $this->addOption('session', null, InputOption::VALUE_REQUIRED, 'The path as the visitor of this ajax:call session');
-        $this->addOption('theme', null, InputOption::VALUE_REQUIRED, 'Render a full copy of the theme next to it, with its own assets');
         $this->addOption('json', null, InputOption::VALUE_NONE, 'Print the result as JSON (the gaffer-compare MCP tool)');
     }
 

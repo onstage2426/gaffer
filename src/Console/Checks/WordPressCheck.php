@@ -84,7 +84,7 @@ final class WordPressCheck implements Check
      */
     public function served_assets(Report $report): void
     {
-        $theme = WordPress::staged_from() ?? basename(Paths::base()); // a staged copy: live's page links live's build
+        $theme = basename(Paths::base());
         $public = dirname(Paths::base()) . "/{$theme}/public";
         $response = \wp_remote_get(\home_url('/'), ['timeout' => 20, 'redirection' => 3, 'sslverify' => false, 'cookies' => []]);
         if (\is_wp_error($response) || \wp_remote_retrieve_response_code($response) !== 200) {

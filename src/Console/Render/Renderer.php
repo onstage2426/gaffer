@@ -30,13 +30,11 @@ final class Renderer
     /**
      * @param \Closure(string): void $progress called with each path as it starts
      * @param Visitor|null $visitor who renders (none: an anonymous visitor)
-     * @param string|null $entry another theme's `gaffer` to render with (StagedTheme::entry())
      */
     public function __construct(
         private readonly ?string $url,
         private readonly \Closure $progress,
         private readonly ?Visitor $visitor = null,
-        private readonly ?string $entry = null,
     ) {}
 
     /**
@@ -125,13 +123,11 @@ final class Renderer
 
     /**
      * @param list<string> $paths
-     * @param bool $as_live a staged copy's HTML with the live theme's directory name (see as_live()); off for a
-     *        browser, which should load the copy's own assets
      * @return array<string, Result|string> by path: the result, or why there is none
      */
-    public function render(array $paths, bool $html = false, bool $as_live = true): array
+    public function render(array $paths, bool $html = false): array
     {
-        $entry = $this->entry ?? (string) realpath((string) $_SERVER['SCRIPT_FILENAME']);
+        $entry = (string) realpath((string) $_SERVER['SCRIPT_FILENAME']);
         // One render per path: results are keyed by it (a second one would overwrite the first's process).
         $paths = array_values(array_unique($paths));
         $queue = $paths;
@@ -181,7 +177,7 @@ final class Renderer
                     proc_close($process);
                     unset($running[$path]);
                     try {
-                        $results[$path] = $as_live ? $this->as_live(RenderPage::parse($stdout)) : RenderPage::parse($stdout);
+                        $results[$path] = RenderPage::parse($stdout);
                     } catch (RuntimeException $e) {
                         // A process that died before its result line (a fatal error) says why on stderr.
                         $results[$path] = $e->getMessage() . (trim($stderr) !== '' ? '; stderr: ' . trim(mb_substr($stderr, -500)) : '');
@@ -193,22 +189,6 @@ final class Renderer
         }
 
         return array_replace(array_fill_keys($paths, 'not rendered'), $results);
-    }
-
-    /**
-     * A staged copy's render reads as the live theme's: its directory name (in asset and
-     * ajax URLs, body classes) becomes the live theme's, so a comparison shows code changes only.
-     *
-     * @param Result $result
-     * @return Result
-     */
-    private function as_live(array $result): array
-    {
-        if ($this->entry !== null && isset($result['html'])) {
-            $result['html'] = str_replace(basename(dirname($this->entry)), basename(Paths::base()), $result['html']);
-        }
-
-        return $result;
     }
 
     /**

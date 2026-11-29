@@ -55,7 +55,6 @@ final class Screenshot implements Tool
                     ],
                 ],
                 'session' => ['type' => 'string', 'description' => 'The name of a session started with `php gaffer ajax:call <action> --session=<name>` (e.g. after adding to the cart)'],
-                'theme' => ['type' => 'string', 'description' => 'Render a full copy of the theme next to it (its directory name, e.g. "blueprint-stage"), with its own assets'],
             ],
             'required' => ['path'],
         ];
@@ -102,9 +101,6 @@ final class Screenshot implements Tool
         }
         if (is_string($input['session'] ?? null)) {
             $args[] = "--session={$input['session']}";
-        }
-        if (is_string($input['theme'] ?? null)) {
-            $args[] = "--theme={$input['theme']}";
         }
 
         return Styles::json(GafferCli::run($args), 'render:screenshot', 'gaffer_screenshot');

@@ -42,7 +42,6 @@ final class Compare implements Tool
                 'path' => ['type' => 'string', 'pattern' => '^/', 'description' => 'The path of this site, e.g. "/"'],
                 'width' => ['type' => 'integer', 'minimum' => 200, 'maximum' => 3840, 'description' => 'Viewport width, default 1440'],
                 'within' => ['type' => 'string', 'description' => 'Only inside the first match of this selector on both pages'],
-                'theme' => ['type' => 'string', 'description' => 'Render a full copy of the theme next to it (its directory name)'],
             ],
             'required' => ['design', 'path'],
         ];
@@ -55,7 +54,7 @@ final class Compare implements Tool
         if (is_int($input['width'] ?? null)) {
             $args[] = "--width={$input['width']}";
         }
-        foreach (['within', 'theme'] as $option) {
+        foreach (['within'] as $option) {
             if (is_string($input[$option] ?? null)) {
                 $args[] = "--{$option}={$input[$option]}";
             }

@@ -48,8 +48,7 @@ versions offer. No minimum plugin versions are declared or checked.
 The classes and what each member does are in their docblocks. What those can't show:
 
 **Entry points** (in the theme's own files): `Gaffer::boot()` in `functions.php`,
-`Ajax::boot()` in `ajax.php`, `Console::boot()` in `gaffer`, and
-`vendor/onstage2426/gaffer/bin/stage.php` (`wp --require=` in a staged copy of the theme).
+`Ajax::boot()` in `ajax.php` and `Console::boot()` in `gaffer`.
 
 **Types** (`Gaffer\Types\`): missing data is `null`; `meta()` is null for a key the object
 doesn't have (the stored value otherwise, `''` included); `link()` is a string (`''` only for
@@ -193,14 +192,11 @@ generated AI guidelines and skills may change in a minor release (with a
 changelog entry). What stays, because theme files or stored files depend on it:
 
 - The entry points in the theme's own files: the `gaffer` script
-  (`Console::boot()`), `bin/stage.php`, and `php gaffer ai:update` (the
+  (`Console::boot()`) and `php gaffer ai:update` (the
   theme's `post-update-cmd` script).
 - Files Gaffer wrote before are read by later versions or refused with a
   message: `doctor-baseline.json` (`"version"`), migrate backups (rollback),
   render snapshots (`"format"`: take them again).
-- The hidden `render:page` is a protocol between Gaffer versions (the live
-  theme's Gaffer runs a staged copy's): its options and its result line
-  (`"v": 1`) only grow.
 - `php gaffer update` (its steps, options and `--json`) is tooling too; its rollback folders
   (`storage/updates/`) are read back by `--rollback` with the Gaffer that wrote them.
 - `php gaffer upgrade` and its rules are tooling too; its backups (`storage/upgrades/`) are read

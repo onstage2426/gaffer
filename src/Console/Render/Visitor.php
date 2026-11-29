@@ -11,7 +11,7 @@ use InvalidArgumentException;
  * Who a render is for: logged in as a user, with products in the WooCommerce cart, or with
  * an ajax:call session's cookies. Stored as data in snapshots (`{user, cart, session}`), so
  * render:diff renders the same way, and turned into render:page's options per render: the
- * session as its jar's path in this theme's storage, which a staged copy's render reads too.
+ * session as its jar's path in this theme's storage.
  *
  * @internal
  */
@@ -99,7 +99,7 @@ final readonly class Visitor
 
     /**
      * render:page's options for this visitor. The session is passed as its jar's path, resolved
-     * here: the render may run in a staged copy, whose own storage has no such jar.
+     * here.
      *
      * @return list<string>
      */

@@ -7,7 +7,6 @@ namespace Gaffer\Console\Commands;
 use Gaffer\Console\Command;
 use Gaffer\Console\Render\Renderer;
 use Gaffer\Console\Render\Snapshot;
-use Gaffer\Console\Render\StagedTheme;
 use Gaffer\Console\Render\Visitor;
 use Gaffer\Paths;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -37,7 +36,6 @@ final class RenderSnapshot extends Command
         $this->addOption('user', null, InputOption::VALUE_REQUIRED, 'Render logged in as this user ID (render:diff does the same)');
         $this->addOption('cart', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'WooCommerce: render with this product in the cart, ID or ID:quantity (repeatable)');
         $this->addOption('session', null, InputOption::VALUE_REQUIRED, 'Render as the visitor of this ajax:call session (its cookies: cart, login; render:diff does the same)');
-        $this->addOption('theme', null, InputOption::VALUE_REQUIRED, 'Render with a full copy of this theme next to it (e.g. blueprint-stage: cp -r, vendor/ included): staged code against live, before switching');
         $this->addOption('from', null, InputOption::VALUE_REQUIRED, 'Fetch the pages over HTTP from this site instead of rendering them, e.g. https://www.example.com');
     }
 
@@ -50,13 +48,12 @@ final class RenderSnapshot extends Command
         $file = Snapshot::file($name);
         try {
             $visitor = Visitor::from($input->getOption('user'), (array) $input->getOption('cart'), $input->getOption('session'));
-            $entry = is_string($theme = $input->getOption('theme')) ? StagedTheme::entry($theme) : null;
         } catch (\InvalidArgumentException $e) {
             $output->writeln("<error>{$e->getMessage()}</error>");
             return self::FAILURE;
         }
-        if (is_string($from) && (!$visitor->is_anonymous() || $entry !== null)) {
-            $output->writeln('<error>--user, --cart, --session and --theme render here; --from fetches over HTTP. Use one or the other.</error>');
+        if (is_string($from) && !$visitor->is_anonymous()) {
+            $output->writeln('<error>--user, --cart and --session render here; --from fetches over HTTP. Use one or the other.</error>');
             return self::FAILURE;
         }
 
@@ -75,7 +72,7 @@ final class RenderSnapshot extends Command
             }
         };
 
-        $rendered = is_string($from) ? [] : new Renderer(is_string($url = $input->getOption('url')) ? $url : null, $progress, $visitor, $entry)->render($paths, true);
+        $rendered = is_string($from) ? [] : new Renderer(is_string($url = $input->getOption('url')) ? $url : null, $progress, $visitor)->render($paths, true);
         $pages = is_string($from)
             ? array_map(self::fetch(...), array_combine($paths, array_map(static fn(string $p): string => rtrim($from, '/') . $p, $paths)))
             : array_map(Snapshot::page(...), $rendered);
@@ -87,7 +84,7 @@ final class RenderSnapshot extends Command
             return self::FAILURE;
         }
 
-        new Snapshot($name, is_string($from) ? $from : 'rendered' . ($entry !== null ? ' with ' . basename(dirname($entry)) : '') . (!$visitor->is_anonymous() ? ' ' . $visitor->label() : ''), gmdate('c'), $pages, $visitor)->save();
+        new Snapshot($name, is_string($from) ? $from : 'rendered' . (!$visitor->is_anonymous() ? ' ' . $visitor->label() : ''), gmdate('c'), $pages, $visitor)->save();
 
         foreach ($pages as $path => $page) {
             if ($page['error'] !== null) {

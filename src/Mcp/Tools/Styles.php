@@ -42,7 +42,6 @@ final class Styles implements Tool
                 'selectors' => ['type' => 'array', 'items' => ['type' => 'string'], 'minItems' => 1, 'description' => 'CSS selectors, e.g. ["footer h2", ".hero .button"]'],
                 'width' => ['type' => 'integer', 'minimum' => 200, 'maximum' => 3840, 'description' => 'Viewport width, default 1440'],
                 'children' => ['type' => 'boolean', 'description' => 'Also the boxes of each match\'s children'],
-                'theme' => ['type' => 'string', 'description' => 'For a path: render a full copy of the theme next to it (its directory name)'],
             ],
             'required' => ['target', 'selectors'],
         ];
@@ -57,9 +56,6 @@ final class Styles implements Tool
         }
         if (($input['children'] ?? false) === true) {
             $args[] = '--children';
-        }
-        if (is_string($input['theme'] ?? null)) {
-            $args[] = "--theme={$input['theme']}";
         }
 
         return self::json(GafferCli::run($args), 'render:styles', 'gaffer_styles');

@@ -18,9 +18,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * Renders one URL the way a web request would, with Twig strict_variables on, and prints
- * the result as one JSON line after MARKER. A protocol between Gaffer versions: the live
- * theme's Gaffer runs a staged copy's `gaffer render:page`, so its options and result only
- * grow (`v` = PROTOCOL). One process per URL because WordPress handles one request per
+ * the result as one JSON line after MARKER (`v` = PROTOCOL; a newer one is refused). One process per URL because WordPress handles one request per
  * process. With --html the result also holds the page. The render runs in bin/render.php
  * (Render\Request), which loads WordPress at its top level like a web request: this command
  * starts it, passes its output through, and stops it after --timeout seconds.

@@ -7,7 +7,6 @@ namespace Gaffer\Console\Commands;
 use Gaffer\Console\Command;
 use Gaffer\Console\Render\BrowserPage;
 use Gaffer\Console\Render\Visitor;
-use Gaffer\Console\Render\StagedTheme;
 use Gaffer\Storage;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\ArgvInput;
@@ -18,7 +17,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * Screenshots of one page at several widths, with the console errors and failed requests
- * the browser saw. The page is rendered the way doctor does (--theme the same) and handed
+ * the browser saw. The page is rendered the way doctor does and handed
  * to a headless Chromium as the page's answer; styles, scripts, images and ajax come from
  * the site itself, as a new logged-out visitor's, or with --session as the visitor of an
  * ajax:call session (its cookies in both the render and the browser): what shops show of a
@@ -49,7 +48,6 @@ final class RenderScreenshot extends Command
         $this->addOption('local-storage', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'A returning visitor\'s stored state: key=value in localStorage before the page loads (repeatable)');
         $this->addOption('steps', null, InputOption::VALUE_REQUIRED, 'All the steps as JSON instead of --click/--hover/--fill/--select/--scroll (for tools): [{"click": "…"}, {"hover": "…"}, {"fill": "…", "value": "…"}, {"select": "…", "value": "…"}, {"scroll": "320"}]');
         $this->addOption('session', null, InputOption::VALUE_REQUIRED, 'As the visitor of this ajax:call session: its cookies in the render and the browser (its cart, its drawer)');
-        $this->addOption('theme', null, InputOption::VALUE_REQUIRED, 'Render a full copy of the theme next to it (e.g. blueprint-stage), with its own assets');
         $this->addOption('json', null, InputOption::VALUE_NONE, 'Print the result as JSON (the gaffer-screenshot MCP tool)');
     }
 
@@ -76,7 +74,6 @@ final class RenderScreenshot extends Command
                 }
                 $steps = self::json_steps($json_steps);
             }
-            $entry = is_string($theme = $input->getOption('theme')) ? StagedTheme::entry($theme) : null;
             $visitor = Visitor::from(null, [], $input->getOption('session'));
             $storage = self::storage((array) $input->getOption('local-storage'));
         } catch (\InvalidArgumentException $e) {
@@ -87,7 +84,7 @@ final class RenderScreenshot extends Command
             return $fail('--clip takes the element whole: no --full with it');
         }
         // A site path is rendered (its session's cookies go to the browser); a design URL or file is opened as it is.
-        $target = BrowserPage::target($path, is_string($url = $input->getOption('url')) ? $url : null, $visitor, $entry);
+        $target = BrowserPage::target($path, is_string($url = $input->getOption('url')) ? $url : null, $visitor);
         if (is_string($target)) {
             return $fail($target);
         }

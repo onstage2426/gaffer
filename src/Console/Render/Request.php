@@ -168,7 +168,7 @@ final class Request
             $this->early = mb_substr($this->early . $buffer, -5000);
             return '';
         });
-        WordPress::prepare($options['url']); // also renders a staged copy as the active theme
+        WordPress::prepare($options['url']);
     }
 
     /** The template loader returned: the page is complete. */

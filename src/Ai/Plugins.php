@@ -29,7 +29,7 @@ final class Plugins
             'woocommerce' => static fn(): bool => function_exists('WC'),
             'acf' => static fn(): bool => class_exists('ACF'),
             'gravityforms' => static fn(): bool => class_exists('GFAPI'),
-            // config/search.php too: a staged copy is on gaffer-search before the live site's plugin is.
+            // config/search.php too: a theme can be on gaffer-search before the site's plugin is.
             'gaffer-search' => static fn(): bool => Engine::find() !== null || Indexes::all() !== [],
             'mcp-adapter' => static fn(): bool => Mcp::enabled(),
         ];

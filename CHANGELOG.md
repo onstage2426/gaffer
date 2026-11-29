@@ -11,6 +11,13 @@ see on your theme it lists as by hand.
 
 ## 2026-11-29
 
+- **Rendering a staged copy of the theme is gone:** `--theme` on `render:snapshot`, `render:diff`,
+  `render:screenshot`, `render:styles`, `render:compare` (and the MCP tools), `php gaffer` run from a
+  copy as the active theme, and `bin/stage.php` for WP-CLI. On a live site without staging, change
+  the live theme in small committed steps with `render:snapshot`/`render:diff` around each, and
+  `git revert` a step that's wrong; `php gaffer update` compares before and after by itself. Find: a
+  `theme-stage` folder next to the theme (delete it), `grep -rn "stage.php\|--theme=" .ai`.
+
 - **`define('GAFFER_LOCK', '<password>');` in `wp-config.php` puts the site behind a password**
   until launch, instead of a password plugin: visitors get a small form once (a cookie for 30 days),
   logged-in users pass, nothing is indexed (`noindex` header and meta) or page-cached while it's on.

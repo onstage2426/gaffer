@@ -10,7 +10,8 @@ use Gaffer\Config;
  * Hooks the search into WordPress when config/search.php defines indexes and the plugin is
  * there: the definitions for the engine, and with `archive` its redirects (/page/N/,
  * WooCommerce's own params, the theme's old ones with `urls.redirect_params`; WordPress's ?s=
- * search with `urls.redirect_search`), canonical URL and robots (ArchiveUrl, Search::seo()).
+ * search with `urls.redirect_search`), canonical URL and robots (ArchiveUrl, Search::seo()), and
+ * Yoast's paging details on later pages (YoastPaging).
  * Without the plugin an archive answers 503 with noindex, and every page that would show search
  * stays out of page caches (Engine::missing()).
  *
@@ -45,6 +46,7 @@ final class Integration
             return $robots;
         });
         \add_filter('wp_robots', static fn(array $robots): array => (Search::seo()['indexable'] ?? true) ? $robots : [...$robots, 'noindex' => true, 'follow' => true]);
+        YoastPaging::register();
     }
 
     /**

@@ -11,6 +11,14 @@ see on your theme it lists as by hand.
 
 ## 2026-11-29
 
+- **Yoast SEO's paging details on a search archive's later pages are Gaffer's:** the title's
+  `%%page%%` ("- Page 2 of 25"), rel prev/next to the archive's own page links (Yoast's pointed at
+  `/page/N/`, which only redirects), and "Page 2" as the last breadcrumb (left out of Yoast's
+  BreadcrumbList, as on `/page/N/`). A theme that added these itself now has them twice (two
+  "Page 2" crumbs). Find: `grep -rn "wpseo_adjacent_rel_url\|wpseo_replacements\|wpseo_breadcrumb_links\|wpseo_schema_breadcrumb" inc app`;
+  remove the ones for the archive's paging. Check: a later page's title, breadcrumbs and
+  `<link rel="next">` on the first page.
+
 - **`Post::modified_date()` and `Attachment::mime()` are removed** (no theme used them). Find:
   `grep -rn "modified_date\|\.mime\b\|->mime()" app inc views blocks`; instead:
   `get_the_modified_date($format, $post->wp)`, `$attachment->wp->post_mime_type`.

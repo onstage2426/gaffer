@@ -116,7 +116,8 @@ return [
 - **The archive** (`archive`): the shop, product categories and the shop's
   search results (`?q=`). Gaffer adds the redirects (`/page/N/` → `offset`,
   WooCommerce's `orderby`/`min_price`/`filter_*`), the canonical URL and robots
-  (Yoast, or WordPress's own): no hooks of the theme's own for them. Indexable:
+  (Yoast, or WordPress's own), and Yoast's paging (the title's page number, rel
+  prev/next, the "Page 2" crumb): no hooks of the theme's own for them. Indexable:
   the first page without query, sort or extra filter. Optional keys:
   - `limits => [12, 24, 48]`: page sizes the visitor picks (`<select
     name="limit">` in the form; `per_page` must be one); the canonical leaves

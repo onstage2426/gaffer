@@ -10,9 +10,9 @@ final class YoastPagingTest extends TestCase
 {
     public function test_yoast_paging(): void
     {
-        self::assertSame([1, 1], \Gaffer\Search\YoastPaging::page_of(0, 24, 0));
-        self::assertSame([2, 3], \Gaffer\Search\YoastPaging::page_of(24, 24, 49));
-        self::assertSame([1, 2], \Gaffer\Search\YoastPaging::page_of(0, 0, 2), 'a limit of 0 counts as 1');
+        self::assertSame([1, 1], \Gaffer\Search\Seo::page_of(0, 24, 0));
+        self::assertSame([2, 3], \Gaffer\Search\Seo::page_of(24, 24, 49));
+        self::assertSame([1, 2], \Gaffer\Search\Seo::page_of(0, 0, 2), 'a limit of 0 counts as 1');
 
         $links = [['url' => '/', 'text' => 'Home'], ['url' => '/shop/', 'text' => 'Shop']];
         self::assertSame($links, \Gaffer\Search\YoastPaging::crumbs($links, [1, 3], '/shop/'));

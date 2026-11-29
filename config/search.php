@@ -75,7 +75,8 @@ return [
     | WordPress's own ?s= search opens the shop's results).
     |
     | Search::archive() gives the template its data; Gaffer adds the redirects
-    | (/page/N/, WooCommerce's own params), the canonical URL and robots.
+    | (/page/N/, WooCommerce's own params), the canonical URL, robots and Yoast's
+    | paging. Anything seo can't say: the gaffer_search_seo filter (API.md).
     |
     */
 

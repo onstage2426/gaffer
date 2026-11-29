@@ -11,6 +11,11 @@ see on your theme it lists as by hand.
 
 ## 2026-11-29
 
+- **New: the `gaffer_search_seo` filter** changes what a search archive tells search engines
+  (canonical, indexable, page links): `API.md`, "Hooks". Every tag follows it. A theme that
+  overrides Yoast's canonical, robots or rel prev/next for the archive itself: move that into this
+  filter (`grep -rn "wpseo_canonical\|wpseo_robots\|wpseo_adjacent_rel_url\|wp_robots" inc app`).
+
 - **Yoast SEO's paging details on a search archive's later pages are Gaffer's:** the title's
   `%%page%%` ("- Page 2 of 25"), rel prev/next to the archive's own page links (Yoast's pointed at
   `/page/N/`, which only redirects), and "Page 2" as the last breadcrumb (left out of Yoast's

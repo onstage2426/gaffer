@@ -145,6 +145,18 @@ request, on `pageshow` and on the named window events) and `cartCounts()`. The b
 `GafferCartCount` (GET) sets the cookie and answers `{items, lines}` for a cached page whose cart
 has no cookie yet. The cookie's format only grows.
 
+## Hooks
+
+WordPress filters Gaffer applies for a theme to change its decisions. Each gets an array whose
+keys only grow: change what you need and return the whole array.
+
+- **`gaffer_search_seo`** (experimental with Search; on an archive page whose search ran): what
+  search engines are told, `['url' => canonical, 'indexable' => bool, 'page' => 1-based, 'pages'
+  => int, 'prev' => ?url, 'next' => ?url]`, with a second argument `['term' => ?Term, 'shop' =>
+  bool, 'query' => the visitor's query, 'archive' => Archive]`. Yoast's canonical and robots,
+  WordPress's robots, rel prev/next, the title's page number and the page crumb all follow it.
+  A return that isn't that array (a key missing or of another type) throws.
+
 ## Events
 
 What Gaffer's bundled JavaScript announces, for code outside it (analytics, a tag manager, a

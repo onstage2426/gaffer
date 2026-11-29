@@ -258,7 +258,7 @@ final class Search
         $engine = self::engine();
         if ($engine === null) {
             // Empty for now, not for good: no canonical of its own, kept out of search engines.
-            self::$seo = ['url' => self::archive_base(), 'indexable' => false];
+            self::$seo = Seo::unavailable(self::archive_base());
 
             return Archive::unavailable(Engine::MISSING);
         }
@@ -313,17 +313,16 @@ final class Search
         if (is_string($term_field) && is_array($own['filter'] ?? null)) {
             unset($own['filter'][$term_field]);
         }
-        self::$seo = [
-            'url' => ArchiveUrl::url($base, array_diff_key($own, ['limit' => true])),
-            // An archive whose search couldn't run (the index isn't built) is empty for now, not for good.
-            'indexable' => !is_string($results['code'] ?? null) && $view === ($views[0] ?? '') && ArchiveUrl::indexable(
-                $own,
-                is_string($term_field) ? [$term_field] : [],
-                ($seo['index_pages'] ?? false) === true ? $per_page : 0,
-                // A filtered page search engines may index is the shop's (its sale page), not a category's or brand's.
-                $on_shop ? (array) ($seo['indexable_filters'] ?? []) : [],
-            ),
-        ];
+        $canonical = ArchiveUrl::url($base, array_diff_key($own, ['limit' => true]));
+        // An archive whose search couldn't run (the index isn't built) is empty for now, not for good.
+        $ran = !is_string($results['code'] ?? null);
+        $indexable = $ran && $view === ($views[0] ?? '') && ArchiveUrl::indexable(
+            $own,
+            is_string($term_field) ? [$term_field] : [],
+            ($seo['index_pages'] ?? false) === true ? $per_page : 0,
+            // A filtered page search engines may index is the shop's (its sale page), not a category's or brand's.
+            $on_shop ? (array) ($seo['indexable_filters'] ?? []) : [],
+        );
 
         // The layouts to switch to: this page's search (first page) in each.
         $links = [];
@@ -353,7 +352,7 @@ final class Search
             $cards[$i] = new Markup(Cards::eager((string) $cards[$i], $i === 0), 'UTF-8');
         }
 
-        return new Archive(
+        $archive = new Archive(
             true,
             $engine->endpoint(),
             $engine->token($index, $request),
@@ -371,6 +370,9 @@ final class Search
             $query,
             $view !== ($views[0] ?? '') ? $view : '',
         );
+        self::$seo = Seo::decide($archive, $canonical, $indexable, $ran, ['term' => $term, 'shop' => $on_shop, 'query' => $query, 'archive' => $archive]);
+
+        return $archive;
     }
 
     /**
@@ -387,13 +389,16 @@ final class Search
         return [...$request, 'limit' => 1, 'attributes' => ['id'], ...($stats_only ? ['facets' => [], 'facet_stats' => $fields] : ['facets' => $fields])];
     }
 
-    /** @var array{url: string, indexable: bool}|null the archive's canonical URL and whether it's indexable */
+    /** @var array{url: string, indexable: bool, page: int, pages: int, prev: ?string, next: ?string}|null */
     private static ?array $seo = null;
 
     /**
-     * @internal For the canonical and robots hooks (Integration).
+     * What search engines are told about this archive page (Seo: Gaffer's decision after the
+     * theme's `gaffer_search_seo` filter), or null off an archive.
      *
-     * @return array{url: string, indexable: bool}|null
+     * @internal For the canonical, robots and paging hooks (Integration, YoastPaging).
+     *
+     * @return array{url: string, indexable: bool, page: int, pages: int, prev: ?string, next: ?string}|null
      */
     public static function seo(): ?array
     {

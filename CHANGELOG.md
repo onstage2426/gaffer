@@ -11,6 +11,13 @@ see on your theme it lists as by hand.
 
 ## 2026-11-29
 
+- **`render:diff` (and `php gaffer update`) leave out what changes by itself.** `render:snapshot`
+  takes each page twice, and the pages that differed twice more; a change on lines that differed
+  between those takes (a random id, a timer, a random list) is left out and counted as "left out
+  where the page changes by itself". `--show-noise` shows them, `render:snapshot --once` takes each
+  page once. Snapshots take longer (one extra render of every page). A `console.render_ignore`
+  pattern for such per-request noise can go; keep the ones for what changes between days.
+
 - **`doctor --wp` and `php gaffer update` render one product of each kind the shop has** (simple,
   variable, grouped, external, on sale, out of stock, on backorder, without image, password
   protected), not only the newest. A product template error in a branch the newest product didn't

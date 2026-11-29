@@ -38,6 +38,7 @@ final class RenderDiff extends Command
         $this->addOption('ignore', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Remove matches of this regular expression first (repeatable), e.g. \'/data-delay="\d+"/\'. It matches the page as rendered (before --select and normalizing): mind single and double quotes');
         $this->addOption('lines', null, InputOption::VALUE_REQUIRED, 'Lines shown per change', '40');
         $this->addOption('hide-reorders', null, InputOption::VALUE_NONE, 'Hide changes that only reorder lines (random suggestions, equal counts); a page with nothing else counts as the same');
+        $this->addOption('show-noise', null, InputOption::VALUE_NONE, 'Also show changes on lines that changed by themselves when the snapshot took each page twice (random ids, timers, random lists); left out by default');
         $this->addOption('json', null, InputOption::VALUE_NONE, 'Output as JSON: the counts and each change with its pages and lines (all of them)');
     }
 
@@ -105,11 +106,14 @@ final class RenderDiff extends Command
         $same = 0;
         $differ = 0;
         $hidden = 0;
+        $quiet = 0;
+        $noise = !$input->getOption('show-noise');
         $groups = [];
         foreach ($snapshot->pages as $path => $before) {
             $after = Snapshot::page($now[$path]);
             try {
-                $changes = self::compare($before, $after, is_string($select) ? $select : null, $ignore);
+                $changes = self::compare($before, $after, is_string($select) ? $select : null, $ignore, $noise, $page_quiet);
+                $quiet += $page_quiet;
             } catch (InvalidArgumentException $e) {
                 return $trouble($e->getMessage());
             }
@@ -138,6 +142,7 @@ final class RenderDiff extends Command
                 'same' => $same,
                 'different' => $differ,
                 'hidden_reorders' => $hidden,
+                'quiet' => $quiet,
                 'unrendered' => (object) $unrendered,
                 'changes' => array_values(array_map(static fn(array $group): array => ['pages' => array_keys($group['paths']), 'reorder_only' => $group['reorder'], 'lines' => $group['hunk']], $groups)),
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
@@ -167,7 +172,8 @@ final class RenderDiff extends Command
 
         $reorders = count(array_filter($groups, static fn(array $group): bool => $group['reorder']));
         $output->writeln("{$same} the same, {$differ} different" . ($groups !== [] ? ', ' . count($groups) . ' distinct changes' : '')
-            . ($reorders > 0 ? " ({$reorders} only reorder lines: --hide-reorders)" : '') . ($hidden > 0 ? ", {$hidden} reorders hidden" : '') . '.');
+            . ($reorders > 0 ? " ({$reorders} only reorder lines: --hide-reorders)" : '') . ($hidden > 0 ? ", {$hidden} reorders hidden" : '')
+            . ($quiet > 0 ? ", {$quiet} left out where the page changes by itself (--show-noise)" : '') . '.');
         if ($unrendered !== []) {
             $output->writeln('<error>' . count($unrendered) . ' page(s) could not be rendered:</error> ' . implode(', ', array_keys($unrendered)) . ' (the reasons are in the changes above)');
         }
@@ -176,13 +182,15 @@ final class RenderDiff extends Command
     }
 
     /**
-     * @param array{http: int, redirect: ?string, error: ?string, html: string} $before
+     * @param array{http: int, redirect: ?string, error: ?string, html: string, again?: list<string>} $before
      * @param array{http: int, redirect: ?string, error: ?string, html: string} $after
      * @param list<string> $ignore
+     * @param-out int $quiet changes left out on lines the snapshot's second take changed by itself
      * @return list<string>
      */
-    private static function compare(array $before, array $after, ?string $select, array $ignore): array
+    private static function compare(array $before, array $after, ?string $select, array $ignore, bool $noise = true, ?int &$quiet = null): array
     {
+        $quiet = 0;
         $changes = [];
         if ($after['error'] !== null && $after['error'] !== $before['error']) { // the same error as before is no change
             $changes[] = "! now: {$after['error']}";
@@ -198,7 +206,12 @@ final class RenderDiff extends Command
             $page = HtmlDiff::without($page, $ignore);
             return HtmlDiff::lines($select !== null ? implode("\n", HtmlDiff::select_all($page, $select)) : $page);
         };
-        array_push($changes, ...HtmlDiff::diff($lines($before['html']), $lines($after['html']), 2, PHP_INT_MAX));
+        $old = $lines($before['html']);
+        $noisy = [];
+        foreach ($noise ? $before['again'] ?? [] : [] as $again) {
+            $noisy += HtmlDiff::noisy($old, $lines($again));
+        }
+        array_push($changes, ...HtmlDiff::diff($old, $lines($after['html']), 2, PHP_INT_MAX, $noisy, $quiet));
 
         return $changes;
     }

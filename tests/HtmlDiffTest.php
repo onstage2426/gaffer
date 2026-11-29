@@ -102,4 +102,31 @@ final class HtmlDiffTest extends TestCase
     {
         self::assertSame([['  b', '- c', '+ C'], ['+ j']], HtmlDiff::hunks(['  b', '- c', '+ C', '…', '+ j', '…']));
     }
+
+    public function test_what_changes_by_itself_is_left_out(): void
+    {
+        $page = static fn(string $id, string $ms, string $title, string $pick): array => HtmlDiff::lines(
+            '<h1>' . $title . '</h1><label for="quantity-7-' . $id . '">Aantal</label><script>{"ms":' . $ms . '}</script><ul><li>' . $pick . '</li></ul><footer>f</footer>',
+        );
+        $before = $page('111', '12', 'Tegels', 'Anna');
+        $again = $page('222', '13', 'Tegels', 'Bea');
+        $noisy = HtmlDiff::noisy($before, $again);
+        self::assertCount(3, $noisy, 'the id, the timer and the random pick');
+
+        // The same code once more: only noise.
+        self::assertSame([], HtmlDiff::diff($before, $page('333', '9', 'Tegels', 'Cor'), 2, 40, $noisy, $quiet));
+        self::assertSame(3, $quiet);
+
+        // A real change next to the noise still shows; the noise around it doesn't.
+        $diff = HtmlDiff::diff($before, $page('444', '10', 'Bestrating', 'Dirk'), 0, 40, $noisy, $quiet);
+        self::assertSame(['- Tegels', '+ Bestrating'], $diff);
+        self::assertSame(3, $quiet);
+
+        // A line that never changed by itself, removed: shown.
+        $gone = HtmlDiff::diff($before, array_values(array_filter($page('555', '11', 'Tegels', 'Eva'), static fn(string $l): bool => $l !== '<footer>')), 0, 40, $noisy);
+        self::assertContains('- <footer>', $gone);
+
+        // Without the second take nothing is left out.
+        self::assertNotSame([], HtmlDiff::diff($before, $page('333', '9', 'Tegels', 'Cor')));
+    }
 }

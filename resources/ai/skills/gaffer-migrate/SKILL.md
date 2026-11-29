@@ -147,11 +147,13 @@ php gaffer migrate:rollback <backup>                                  # undo one
     content, matched against the page as rendered (mind single and double
     quotes). Gravity Forms' per-request tokens and honeypot label and WPML's cookie
     timestamp are ignored already.
-  - What changes on every request on this site goes in `console.render_ignore`
-    (config), not on every command line. Typical candidates: signed CDN or
-    social image URLs (Instagram's `?…&oh=…&oe=…`), timings (`"ms":\d+`),
-    dates and times (delivery dates around midnight, `data-time`), plugin
-    version strings (`banner_version`), per-request tokens and nonces.
+  - What changes on every render finds itself: `render:snapshot` takes each page
+    twice (the noisy ones four times), and `render:diff` leaves out changes on
+    lines that changed between those takes (random ids, timers, random lists),
+    counted as "left out where the page changes by itself" (`--show-noise`
+    shows them; `render:snapshot --once` skips the extra takes). What changes
+    between days rather than requests (dates around midnight, signed image URLs
+    that expire) still goes in `console.render_ignore`.
   - Changes that only reorder lines (random suggestions, items with equal
     counts) are marked "(reorder only)"; `--hide-reorders` leaves them out (a
     page with nothing else counts as the same). A long line that changed is

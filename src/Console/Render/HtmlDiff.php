@@ -72,32 +72,25 @@ final class HtmlDiff
      * The changed lines ("- " old, "+ " new) with $context unchanged lines ("  ") around
      * them and "…" between distant changes; [] when equal. At most $max lines.
      *
+     * $noisy: indexes of old lines that change by themselves (they differed between two renders
+     * of the same code: noisy()). A run of changes whose removed lines are all noisy is left out
+     * as unchanged, and counted in $quiet.
+     *
      * @param list<string> $old
      * @param list<string> $new
+     * @param array<int, true> $noisy
+     * @param-out int $quiet
      * @return list<string>
      */
-    public static function diff(array $old, array $new, int $context = 2, int $max = 40): array
+    public static function diff(array $old, array $new, int $context = 2, int $max = 40, array $noisy = [], ?int &$quiet = null): array
     {
+        $quiet = 0;
         if ($old === $new) {
             return [];
         }
-
-        $start = 0;
-        while ($start < count($old) && $start < count($new) && $old[$start] === $new[$start]) {
-            $start++;
-        }
-        $end = 0;
-        while ($end < count($old) - $start && $end < count($new) - $start && $old[count($old) - 1 - $end] === $new[count($new) - 1 - $end]) {
-            $end++;
-        }
-
-        $script = [];
-        foreach (array_slice($old, max(0, $start - $context), min($start, $context)) as $line) {
-            $script[] = ['  ', $line];
-        }
-        array_push($script, ...self::align(array_slice($old, $start, count($old) - $start - $end), array_slice($new, $start, count($new) - $start - $end)));
-        foreach (array_slice($old, count($old) - $end, $context) as $line) {
-            $script[] = ['  ', $line];
+        $script = self::script($old, $new);
+        if ($noisy !== []) {
+            [$script, $quiet] = self::without_noise($script, $noisy);
         }
 
         // Keep changes and the context around them.
@@ -128,6 +121,89 @@ final class HtmlDiff
         }
 
         return $out;
+    }
+
+    /**
+     * Indexes of the old lines that are removed or replaced in the new ones: given two renders
+     * of the same page with the same code, the lines that change by themselves (a random id, a
+     * timer, a random list).
+     *
+     * @param list<string> $old
+     * @param list<string> $new
+     * @return array<int, true>
+     */
+    public static function noisy(array $old, array $new): array
+    {
+        $noisy = [];
+        $i = 0;
+        foreach (self::script($old, $new) as [$op]) {
+            if ($op === '- ') {
+                $noisy[$i] = true;
+            }
+            if ($op !== '+ ') {
+                $i++;
+            }
+        }
+
+        return $noisy;
+    }
+
+    /**
+     * The whole edit script: every old line once ("  " kept, "- " removed), every new line once
+     * ("  " kept, "+ " added), in order.
+     *
+     * @param list<string> $old
+     * @param list<string> $new
+     * @return list<array{string, string}>
+     */
+    private static function script(array $old, array $new): array
+    {
+        return self::align($old, $new);
+    }
+
+    /**
+     * The script with each run of changes whose removed lines are all noisy turned back into the
+     * old lines (unchanged), and how many runs that was.
+     *
+     * @param list<array{string, string}> $script
+     * @param array<int, true> $noisy
+     * @return array{list<array{string, string}>, int}
+     */
+    private static function without_noise(array $script, array $noisy): array
+    {
+        // Runs of consecutive changes, each step with its old line's index (-1 for an added line).
+        $parts = [];
+        $i = 0;
+        foreach ($script as [$op, $line]) {
+            if ($op === '  ') {
+                $parts[] = ['same', $line];
+                $i++;
+                continue;
+            }
+            if ($parts === [] || $parts[array_key_last($parts)][0] !== 'run') {
+                $parts[] = ['run', []];
+            }
+            $parts[array_key_last($parts)][1][] = [$op, $line, $op === '- ' ? $i++ : -1];
+        }
+
+        $out = [];
+        $quiet = 0;
+        foreach ($parts as [$kind, $part]) {
+            if ($kind === 'same') {
+                $out[] = ['  ', $part];
+                continue;
+            }
+            $removed = array_values(array_filter($part, static fn(array $step): bool => $step[0] === '- '));
+            $all_noisy = $removed !== [] && array_diff_key(array_flip(array_column($removed, 2)), $noisy) === [];
+            if ($all_noisy) {
+                $quiet++;
+            }
+            foreach ($all_noisy ? $removed : $part as [$op, $line]) {
+                $out[] = [$all_noisy ? '  ' : $op, $line];
+            }
+        }
+
+        return [$out, $quiet];
     }
 
     /**

@@ -254,7 +254,9 @@ final class Update extends Command
                 }
             }
             $report['changed_pages'] = array_values(array_unique($pages));
-            $steps->detail(is_array($data) ? ($data['same'] ?? '?') . ' the same, ' . ($report['pages_changed'] ?? '?') . ' different' . ($report['changed_pages'] !== [] ? ': ' . implode(', ', array_slice($report['changed_pages'], 0, 10)) . (count($report['changed_pages']) > 10 ? ', …' : '') : '') : 'no comparison: ' . self::last_line($diff));
+            $quiet = is_array($data) && is_int($data['quiet'] ?? null) ? $data['quiet'] : 0;
+            $steps->detail(is_array($data) ? ($data['same'] ?? '?') . ' the same, ' . ($report['pages_changed'] ?? '?') . ' different' . ($report['changed_pages'] !== [] ? ': ' . implode(', ', array_slice($report['changed_pages'], 0, 10)) . (count($report['changed_pages']) > 10 ? ', …' : '') : '')
+                . ($quiet > 0 ? " ({$quiet} changes left out where pages change by themselves)" : '') : 'no comparison: ' . self::last_line($diff));
             if ($report['changed_pages'] !== []) {
                 // Cached pages still work after any update (old HTML with new code, old builds kept a
                 // week); these show something new, which a page cache keeps showing until it expires.

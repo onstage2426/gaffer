@@ -12,7 +12,7 @@ use RuntimeException;
  * A saved render of pages (render:snapshot) to compare against later (render:diff):
  * storage/snapshots/{name}.json, never committed (it's site content).
  *
- * @phpstan-type Page array{http: int, redirect: ?string, error: ?string, html: string}
+ * @phpstan-type Page array{http: int, redirect: ?string, error: ?string, html: string, again?: list<string>}
  */
 final class Snapshot
 {
@@ -90,6 +90,8 @@ final class Snapshot
                 'redirect' => is_string($page['redirect'] ?? null) ? $page['redirect'] : null,
                 'error' => is_string($page['error'] ?? null) ? $page['error'] : null,
                 'html' => (string) ($page['html'] ?? ''),
+                // More takes, kept only where they differ from the first: what changes by itself.
+                ...(is_array($page['again'] ?? null) ? ['again' => array_values(array_filter($page['again'], is_string(...)))] : []),
             ];
         }
 
@@ -111,6 +113,37 @@ final class Snapshot
         }
 
         return ['http' => $result['http'], 'redirect' => $result['redirect'], 'error' => $result['error'], 'html' => $result['html'] ?? ''];
+    }
+
+    /**
+     * The pages with another take of each (same code, right after) added where its HTML differs
+     * from the first: render:diff then leaves out changes on lines that vary by themselves.
+     *
+     * @param array<string, Page> $pages
+     * @param array<string, Page> $again
+     * @return array<string, Page>
+     */
+    public static function with_again(array $pages, array $again): array
+    {
+        foreach ($pages as $path => $page) {
+            $html = $again[$path]['html'] ?? null;
+            if (is_string($html) && $html !== '' && $page['error'] === null && $html !== $page['html']) {
+                $pages[$path]['again'] = [...$page['again'] ?? [], $html];
+            }
+        }
+
+        return $pages;
+    }
+
+    /**
+     * The paths whose takes differed.
+     *
+     * @param array<string, Page> $pages
+     * @return list<string>
+     */
+    public static function noisy_paths(array $pages): array
+    {
+        return array_keys(array_filter($pages, static fn(array $page): bool => ($page['again'] ?? []) !== []));
     }
 
     /**

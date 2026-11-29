@@ -37,6 +37,7 @@ final class RenderSnapshot extends Command
         $this->addOption('cart', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'WooCommerce: render with this product in the cart, ID or ID:quantity (repeatable)');
         $this->addOption('session', null, InputOption::VALUE_REQUIRED, 'Render as the visitor of this ajax:call session (its cookies: cart, login; render:diff does the same)');
         $this->addOption('from', null, InputOption::VALUE_REQUIRED, 'Fetch the pages over HTTP from this site instead of rendering them, e.g. https://www.example.com');
+        $this->addOption('once', null, InputOption::VALUE_NONE, 'Take each page once (faster), not twice: render:diff then can\'t tell what changes by itself (random ids, timers)');
     }
 
     #[\Override]
@@ -72,10 +73,26 @@ final class RenderSnapshot extends Command
             }
         };
 
-        $rendered = is_string($from) ? [] : new Renderer(is_string($url = $input->getOption('url')) ? $url : null, $progress, $visitor)->render($paths, true);
-        $pages = is_string($from)
-            ? array_map(self::fetch(...), array_combine($paths, array_map(static fn(string $p): string => rtrim($from, '/') . $p, $paths)))
-            : array_map(Snapshot::page(...), $rendered);
+        // Twice: what differs between two takes of the same code changes by itself (a random id, a
+        // timer, a random list), and render:diff leaves it out.
+        $take = static function (array $paths) use ($from, $input, $progress, $visitor): array {
+            if (is_string($from)) {
+                return [[], array_map(self::fetch(...), array_combine($paths, array_map(static fn(string $p): string => rtrim($from, '/') . $p, $paths)))];
+            }
+            $rendered = new Renderer(is_string($url = $input->getOption('url')) ? $url : null, $progress, $visitor)->render($paths, true);
+
+            return [$rendered, array_map(Snapshot::page(...), $rendered)];
+        };
+        [$rendered, $pages] = $take($paths);
+        if (!$input->getOption('once')) {
+            $pages = Snapshot::with_again($pages, $take($paths)[1]);
+            // Two more takes of the pages that changed by themselves: a random pick that happened
+            // to be the same in both takes would otherwise count as stable.
+            $noisy = Snapshot::noisy_paths($pages);
+            for ($i = 0; $i < 2 && $noisy !== []; $i++) {
+                $pages = Snapshot::with_again($pages, $take($noisy)[1]);
+            }
+        }
         RenderDiff::warn_without_engine($rendered, $output);
 
         $redirected = Snapshot::redirected($pages);

@@ -55,7 +55,6 @@ final class Gaffer\Search\Search @experimental
   static archive(): ?Gaffer\Search\Archive
   static archive_url(?Gaffer\Types\Term $term = NULL, array $query = []): ?string
   static cards(string $index, int $limit, array $sort = [], ?Gaffer\Types\Term $term = NULL, ?Gaffer\Types\Post $except = NULL, array $filter = []): array
-  static count(string $index, ?Gaffer\Types\Term $term = NULL, array $filter = []): ?int
   static counter(string $index, ?Gaffer\Types\Term $term = NULL): Gaffer\Search\Counter
   static facet_counts(string $index, array $fields, ?Gaffer\Types\Term $term = NULL, array $filter = []): ?array
   static searchbar(string $index, array $attributes, int $limit = 8, array $facets = []): Gaffer\Search\Searchbar

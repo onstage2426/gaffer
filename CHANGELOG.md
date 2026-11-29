@@ -11,6 +11,11 @@ see on your theme it lists as by hand.
 
 ## 2026-11-29
 
+- **`Search::count()` is removed** (no theme used it) **and `Search::facet_counts()` returns null when
+  the search can't run** (an index still building), as it did without the plugin, instead of empty
+  counts that read as "none". Find: `grep -rn "Search::count\|facet_counts" app inc views`; a
+  total for the visitor: `Search::counter()`; per value: `facet_counts()`, and show nothing on null.
+
 - **New: a signed site report for a monitor** (`API.md`, "Report"). With
   `define('GAFFER_REPORT_KEY', '<key>')` in `wp-config.php`, the holder of the same key reads the
   site's versions, health lines, OPcache and pages worth watching from `/?gaffer_report=1`. Without

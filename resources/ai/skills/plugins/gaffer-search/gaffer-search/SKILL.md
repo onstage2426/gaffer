@@ -216,24 +216,23 @@ $search = Search::archive();   // Gaffer\Search\Search; null on other pages
   "match every checked value" list (checkboxes named `filter[x][all][]`). Facets: a field
   inside a group, or with `all`, is counted over the filtered result (what each value would
   leave); a field's own list stays counted without it. Pages with a group are noindex.
-- Counts (a finder's "14 cars", a count per brand):
-  `Search::count('products', $category, filter: ['brand' => 'volvo'])`, the
-  same scope as the archive (catalog visibility applied), one index lookup.
-  Never count with `Post::query()` and a hand-written `product_visibility`
-  tax_query: it drifts from what the archive shows. Null without the plugin.
+- Counts come from the index, in the archive's scope (catalog visibility
+  applied). Never count with `Post::query()` and a hand-written
+  `product_visibility` tax_query: it drifts from what the archive shows.
   A count per value (a brand overview's "BMW (12)", a select's options):
   `Search::facet_counts('products', ['brand'], $category, filter: ['fuel' => ['elektrisch']])['brand']`
   is one search: value (a term's slug) => count, most first; values without
   documents aren't listed, so a brand with 0 is missing (use `?? 0`). Several
   fields (a menu's counts per fuel and for on sale) go in one call:
   `['fuel', 'on_sale']` gives both lists from one search. The fields must be
-  in `facets`; a field's own filter is left out of its counts. Not one
-  `count()` per brand.
+  in `facets`; a field's own filter is left out of its counts. Null without
+  the plugin and when the search can't run (an index still building): show
+  no counts then, never zeros.
 - A count that changes in the browser or sits on a cached page (a finder's
   "Toon 9 auto's"): `Search::counter('products', $category)` gives `available`
-  and `attrs()`, with `count()`'s scope; the visitor's filter comes from the
+  and `attrs()`, in the archive's scope; the visitor's filter comes from the
   browser. Signing it searches nothing, and the token doesn't expire, so
-  the page stays cacheable. No ajax action around `Search::count()`: that boots
+  the page stays cacheable. No ajax action around a count: that boots
   WordPress per count (and can't be SHORTINIT: the engine comes from the
   plugin), the endpoint answers in a few ms without it.
   ```twig

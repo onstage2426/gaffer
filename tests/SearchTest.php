@@ -213,7 +213,7 @@ final class SearchTest extends TestCase
         $filter = ['any' => [['on_sale' => 'yes'], ['tags' => 'new']]];
 
         try {
-            Search::count('products', filter: $filter);
+            Search::facet_counts('products', ['brand'], filter: $filter);
             self::fail('an older engine would drop the group and find more');
         } catch (\LogicException $e) {
             self::assertStringContainsString('feature filter_groups', $e->getMessage());
@@ -221,7 +221,7 @@ final class SearchTest extends TestCase
         self::assertCount(0, $engine->calls);
 
         $engine->features = ['filter_groups'];
-        Search::count('products', filter: $filter);
+        Search::facet_counts('products', ['brand'], filter: $filter);
         self::assertSame($filter, $engine->calls[0][1]['filter']);
     }
 
@@ -233,14 +233,24 @@ final class SearchTest extends TestCase
 
         $counter = Search::counter('products');
         Search::counter('news');
-        Search::count('products');
 
         self::assertTrue($counter->available);
         self::assertSame('https://shop.test/search.php', $counter->endpoint);
         self::assertSame('signed', $counter->token);
         self::assertSame(['products', ['visibility' => 'catalog', 'limit' => 1, 'attributes' => ['id']]], $engine->tokens[0], 'no facets, no ttl');
         self::assertSame(['news', ['limit' => 1, 'attributes' => ['id']]], $engine->tokens[1]);
-        self::assertSame($engine->calls[0][1], $engine->tokens[0][1], 'what count() asks');
+        self::assertSame([], $engine->calls, 'signing searches nothing');
+    }
+
+    public function test_facet_counts_are_null_when_the_search_fails(): void
+    {
+        self::config(['indexes' => ['products' => ['type' => 'products']]]);
+        $engine = new FakeEngine([]);
+        Engine::reset(new Engine($engine));
+        self::assertSame(['brand' => []], Search::facet_counts('products', ['brand']));
+
+        $engine->code = 'index_building';
+        self::assertNull(Search::facet_counts('products', ['brand']), 'not "no brands"');
     }
 
     public function test_a_searchbar_without_attributes_is_refused(): void
@@ -343,6 +353,8 @@ final class FakeEngine
     /** @var list<string> */
     public array $features = [];
 
+    public ?string $code = null;
+
     /** @param list<mixed> $hits */
     public function __construct(private readonly array $hits) {}
 
@@ -359,7 +371,7 @@ final class FakeEngine
     {
         $this->calls[] = [$index, $request];
 
-        return ['query' => '', 'total' => count($this->hits), 'offset' => 0, 'limit' => 4, 'results' => $this->hits];
+        return ['query' => '', 'total' => count($this->hits), 'offset' => 0, 'limit' => 4, 'results' => $this->hits, ...($this->code !== null ? ['code' => $this->code] : [])];
     }
 
     public function endpoint(): string

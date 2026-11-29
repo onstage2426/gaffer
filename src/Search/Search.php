@@ -68,35 +68,13 @@ final class Search
 
     /**
      * How many documents an index has in the archive's scope (products hidden from the catalog
-     * left out, as on the archive and in cards()), in a category (`term`) or with a filter: a
-     * finder's "14 cars", a count per brand. One lookup in the index, not a query over posts.
-     * Null when search is unavailable (the plugin inactive); 0 when the search itself fails (an
-     * index not built yet), which looks like an empty result (until gaffer-search 1.0).
-     *
-     * @param array<string, mixed> $filter as for cards()
-     */
-    public static function count(string $index, ?Term $term = null, array $filter = []): ?int
-    {
-        $engine = self::engine();
-        if ($engine === null) {
-            return null;
-        }
-
-        return $engine->search($index, [
-            ...self::scope($index, 'catalog'),
-            'limit' => 1,
-            'attributes' => ['id'],
-            ...($term !== null ? ['term' => $term->id()] : []),
-            ...($filter !== [] ? ['filter' => $filter] : []),
-        ])['total'];
-    }
-
-    /**
-     * count() per value of these fields, in one search: field => (value (a term field's slug)
-     * => number of documents, most first). Values without documents aren't listed. The fields
+     * left out, as on the archive and in cards()), per value of these fields, in one search:
+     * field => (value (a term field's slug) => number of documents, most first): a count per
+     * brand, a menu's counts. One lookup in the index, not a query over posts. Values without documents aren't listed. The fields
      * must be in the index's facets. A field's own filter is left out of its counts (as for any
      * facet), so a brand overview filtered on `['brand' => [...]]` still counts every brand.
-     * Null without the engine; empty counts when the search itself fails, as for count().
+     * Null without the engine and when the search itself fails (an index not built yet), so a
+     * failure never looks like "none".
      *
      * @param list<string> $fields e.g. ['brand'], or ['on_sale', 'fuel'] for a menu's counts
      * @param array<string, mixed> $filter as for cards()
@@ -112,7 +90,7 @@ final class Search
             return null;
         }
 
-        $facets = $engine->search($index, [
+        $results = $engine->search($index, [
             ...self::scope($index, 'catalog'),
             'limit' => 1,
             'attributes' => ['id'],
@@ -120,7 +98,11 @@ final class Search
             'facet_values' => array_fill_keys($fields, 1000),
             ...($term !== null ? ['term' => $term->id()] : []),
             ...($filter !== [] ? ['filter' => $filter] : []),
-        ])['facets'];
+        ]);
+        if (is_string($results['code'] ?? null)) {
+            return null;
+        }
+        $facets = $results['facets'];
 
         $result = [];
         foreach ($fields as $field) {
@@ -137,9 +119,9 @@ final class Search
     }
 
     /**
-     * A count() the browser asks for itself: endpoint and token, for a count that changes with
-     * the visitor's choices or sits on a cached page (the token doesn't expire). The same scope
-     * as count(); the browser adds the filter. Signing it searches nothing.
+     * A count the browser asks for itself: endpoint and token, for a count that changes with
+     * the visitor's choices or sits on a cached page (the token doesn't expire). The archive's
+     * scope (products hidden from the catalog left out); the browser adds the filter. Signing it searches nothing.
      */
     public static function counter(string $index, ?Term $term = null): Counter
     {

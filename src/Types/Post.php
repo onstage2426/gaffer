@@ -125,12 +125,6 @@ class Post
         return (string) \get_the_date($format ?? '', $this->wp);
     }
 
-    /** The last modified date, in $format or the site's date format. */
-    final public function modified_date(?string $format = null): string
-    {
-        return (string) \get_the_modified_date($format ?? '', $this->wp);
-    }
-
     /** The parent post, null for a top-level post. */
     final public function parent(): ?Post
     {

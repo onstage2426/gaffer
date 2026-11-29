@@ -15,10 +15,4 @@ class Attachment extends Post
     {
         return \wp_get_attachment_url($this->wp->ID) ?: null;
     }
-
-    /** The MIME type ("image/webp", "application/pdf"). */
-    final public function mime(): string
-    {
-        return $this->wp->post_mime_type;
-    }
 }

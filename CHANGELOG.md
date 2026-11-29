@@ -11,6 +11,10 @@ see on your theme it lists as by hand.
 
 ## 2026-11-29
 
+- **`Post::modified_date()` and `Attachment::mime()` are removed** (no theme used them). Find:
+  `grep -rn "modified_date\|\.mime\b\|->mime()" app inc views blocks`; instead:
+  `get_the_modified_date($format, $post->wp)`, `$attachment->wp->post_mime_type`.
+
 - **Rendering a staged copy of the theme is gone:** `--theme` on `render:snapshot`, `render:diff`,
   `render:screenshot`, `render:styles`, `render:compare` (and the MCP tools), `php gaffer` run from a
   copy as the active theme, and `bin/stage.php` for WP-CLI. On a live site without staging, change

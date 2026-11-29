@@ -67,7 +67,6 @@ final class Gaffer\Storage
   static private_dir(string $relative): string
 final class Gaffer\Turnstile
 class Gaffer\Types\Attachment extends Gaffer\Types\Post
-  final mime(): string
   final url(): ?string
 final class Gaffer\Types\Image extends Gaffer\Types\Attachment
   alt(): string
@@ -128,7 +127,6 @@ class Gaffer\Types\Post
   final link(): string
   final static main_query(): array
   final meta(string $key): mixed
-  final modified_date(?string $format = NULL): string
   final parent(): ?Gaffer\Types\Post
   final static query(array $args): array
   final terms(string $taxonomy): array

@@ -1,0 +1,110 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Maintainer tool (not for themes): the remote sites in local/remote.json, one after the other
+ * over SSH (always `ssh -4`: over IPv6 some servers take minutes to connect).
+ *
+ *   bin/dev/remote status                    each site's Gaffer reference (from its composer.lock)
+ *   bin/dev/remote run -- <args>             `php gaffer <args>` on each site
+ *   bin/dev/remote update                    each site's `php gaffer update` to this clone's
+ *                                            origin/0.x, after a backup of the theme's own files in
+ *                                            the account's home (~/gaffer-backup-<date>-update-<ref>.tgz);
+ *                                            the summary lines, and composer.lock committed where
+ *                                            "commit" is true (only that file: others' work stays)
+ *
+ * Every command takes --sites=a,b. The slow sites ("slow": true) come last. The whole output of each
+ * site goes to local/remote-logs/<date>-<command>-<site>.log.
+ */
+
+declare(strict_types=1);
+
+$gaffer = dirname(__DIR__, 2);
+$args = array_slice($argv, 1);
+$command = $args[0] ?? 'help';
+$dash = array_search('--', $args, true);
+$rest = $dash === false ? array_slice($args, 1) : array_slice($args, 1, $dash - 1);
+$gaffer_args = $dash === false ? [] : array_slice($args, $dash + 1);
+
+$config = json_decode((string) @file_get_contents("{$gaffer}/local/remote.json"), true);
+if (!is_array($config['sites'] ?? null)) {
+    fwrite(STDERR, "No local/remote.json with \"sites\" (see local/AGENTS_LOCAL.md).\n");
+    exit(2);
+}
+$sites = $config['sites'];
+foreach ($rest as $arg) {
+    if (str_starts_with($arg, '--sites=')) {
+        $wanted = array_filter(explode(',', substr($arg, 8)));
+        $unknown = array_diff($wanted, array_keys($sites));
+        if ($unknown !== []) {
+            fwrite(STDERR, 'Unknown site(s): ' . implode(', ', $unknown) . '. Known: ' . implode(', ', array_keys($sites)) . "\n");
+            exit(2);
+        }
+        $sites = array_intersect_key($sites, array_flip($wanted));
+    }
+}
+uasort($sites, static fn(array $a, array $b): int => (int) ($a['slow'] ?? false) <=> (int) ($b['slow'] ?? false));
+
+/** Run a shell script on the site's server in its theme folder; the output streams to $log. */
+function remote(array $site, string $script, string $log): int
+{
+    $prefix = 'export PATH=' . escapeshellarg($site['php']) . ':$PATH; cd ' . escapeshellarg($site['theme']) . ' || exit 3; ';
+    $command = 'ssh -4 -o ConnectTimeout=60 -o BatchMode=yes ' . escapeshellarg($site['host']) . ' ' . escapeshellarg($prefix . $script) . ' 2>&1';
+    $out = fopen($log, 'a');
+    $process = popen($command, 'r');
+    while (($line = fgets($process)) !== false) {
+        fwrite($out, $line);
+    }
+    fclose($out);
+
+    return pclose($process);
+}
+
+$date = gmdate('Ymd-His');
+@mkdir("{$gaffer}/local/remote-logs", 0700, true);
+$log = static fn(string $name): string => "{$gaffer}/local/remote-logs/{$date}-{$command}-{$name}.log";
+
+switch ($command) {
+    case 'status':
+        foreach ($sites as $name => $site) {
+            remote($site, "php -r '\$l = json_decode(file_get_contents(\"composer.lock\"), true); foreach (\$l[\"packages\"] as \$p) if (\$p[\"name\"] === \"onstage2426/gaffer\") echo substr(\$p[\"source\"][\"reference\"] ?? \$p[\"dist\"][\"reference\"], 0, 7);'", $log($name));
+            printf("%-18s %s\n", $name, trim((string) file_get_contents($log($name))));
+        }
+        break;
+
+    case 'run':
+        if ($gaffer_args === []) {
+            fwrite(STDERR, "Usage: bin/dev/remote run [--sites=a,b] -- <php gaffer arguments>\n");
+            exit(2);
+        }
+        foreach ($sites as $name => $site) {
+            echo "### {$name}\n";
+            $code = remote($site, 'php gaffer ' . implode(' ', array_map('escapeshellarg', $gaffer_args)), $log($name));
+            echo file_get_contents($log($name)), $code !== 0 ? "(exit {$code})\n" : '';
+        }
+        break;
+
+    case 'update':
+        exec('git -C ' . escapeshellarg($gaffer) . ' fetch -q origin 2>&1');
+        $ref = trim((string) shell_exec('git -C ' . escapeshellarg($gaffer) . ' rev-parse --short=7 origin/0.x'));
+        $day = gmdate('Y-m-d');
+        foreach ($sites as $name => $site) {
+            echo "### {$name}\n";
+            $script = "tar czf ~/gaffer-backup-{$day}-update-{$ref}.tgz composer.json composer.lock .gitignore functions.php config inc 2>/dev/null; php gaffer update";
+            if ($site['commit'] ?? false) {
+                $script .= "; if [ -d .git ] && ! git diff --quiet -- composer.lock; then git add composer.lock && git commit -qm 'Update Gaffer to {$ref}' -- composer.lock && echo \"committed: \$(git log --oneline -1)\"; fi";
+            }
+            $started = microtime(true);
+            $code = remote($site, $script, $log($name));
+            foreach (file($log($name)) ?: [] as $line) {
+                if (preg_match('/errors|the same|left out|Done|refus|rolled|committed:|error/i', $line) === 1 && !str_starts_with(ltrim($line), '"')) {
+                    echo '    ', trim($line), "\n";
+                }
+            }
+            printf("    (%s, %.0f s, log %s)\n", $code === 0 ? 'ok' : "exit {$code}", microtime(true) - $started, basename($log($name)));
+        }
+        break;
+
+    default:
+        echo "Usage: bin/dev/remote status|run|update [--sites=a,b] (see the top of this file)\n";
+}

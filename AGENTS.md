@@ -149,7 +149,12 @@ a container, their browser checks. `bin/dev/sites`:
   above the highest ID before are deleted and `spam.log` is restored; no form submit where
   Turnstile is off (`--allow-entries` to submit anyway).
 
-All take `--sites=a,b`. Splitting uncommitted work into commits (here or in a plugin):
+All take `--sites=a,b`. The remote sites: `bin/dev/remote status|run|update` with
+`local/remote.json` (gitignored: SSH host, theme path, PHP folder, whether to commit `composer.lock`),
+one site after the other over `ssh -4`, a backup in the account's home before an update, each
+site's whole output in `local/remote-logs/`.
+
+Splitting uncommitted work into commits (here or in a plugin):
 `bin/dev/stage-hunks <file> [1,4]` and `bin/dev/test-staged <test command>`.
 
 Run PHP on the host; the container hostnames resolve via `/etc/hosts`. The

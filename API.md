@@ -181,8 +181,7 @@ locked, theme), `gaffer`, `php`, `server` (hostname, address, software), `wordpr
 (the admin bar's lines and their worst color), `opcache` (null when off or restricted) and
 `watch` (pages worth fetching as a visitor), `updates` (what WordPress's own update checks last
 found: `core`, `plugins`, `themes`, `translations`, `checked`), `cron` (`disabled`, `overdue`,
-`oldest`), `shop` (paid orders in 24 hours and 30 days, their 30-day total, `currency`,
-`last_order`; null without WooCommerce), `forms` (Gravity Forms entries in 30 days, `last_entry`;
+`oldest`), `forms` (Gravity Forms entries in 30 days, `last_entry`;
 null without it), `security` (`admins` by ID with their login, `debug_display`, `file_edit`) and
 `packages` (the theme's Composer packages without the dev ones); `server` also names `os`,
 `kernel`, `database` and `disk` (`free`, `total`). Keys are only added; a reader ignores the ones it

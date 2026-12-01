@@ -8,8 +8,8 @@ namespace Gaffer;
  * The site's state for a monitor that watches many sites (API.md, "Report"): with
  * `define('GAFFER_REPORT_KEY', '<key>')` in wp-config.php, a signed GET of `/?gaffer_report=1` on
  * the site (per site on a multisite) answers JSON: versions, the health lines of the admin bar,
- * OPcache, the pages worth watching, waiting updates, the server, WP-cron, the shop's and the
- * forms' pulse, admin accounts and the theme's Composer packages. Read-only: it answers, it never
+ * OPcache, the pages worth watching, waiting updates, the server, WP-cron, the forms' pulse,
+ * admin accounts and the theme's Composer packages. Read-only: it answers, it never
  * acts on what it's sent, and it never calls out (updates are what WordPress last found).
  * Without the key, or without a valid signature, the request is an ordinary page request.
  *
@@ -121,7 +121,6 @@ final class SiteReport
             'watch' => self::watch(),
             'updates' => self::updates(),
             'cron' => self::cron(),
-            'shop' => self::shop(),
             'forms' => self::forms(),
             'security' => self::security(),
             'packages' => self::packages(),
@@ -239,41 +238,6 @@ final class SiteReport
         }
 
         return ['disabled' => defined('DISABLE_WP_CRON') && constant('DISABLE_WP_CRON'), 'overdue' => $overdue, 'oldest' => $oldest];
-    }
-
-    /**
-     * The shop's pulse: paid orders (WooCommerce's paid statuses) in the last day and 30 days,
-     * their total over 30 days and when the newest came in. Null without WooCommerce.
-     *
-     * @return array{orders_24h: int, orders_30d: int, revenue_30d: float, currency: string, last_order: ?int}|null
-     */
-    private static function shop(): ?array
-    {
-        if (!function_exists('wc_get_is_paid_statuses')) {
-            return null;
-        }
-        global $wpdb;
-        $statuses = array_map(static fn(string $s): string => 'wc-' . $s, (array) \wc_get_is_paid_statuses());
-        $in = implode(',', array_fill(0, count($statuses), '%s'));
-        $day = gmdate('Y-m-d H:i:s', time() - DAY_IN_SECONDS);
-        $month = gmdate('Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS);
-        $hpos = class_exists(\Automattic\WooCommerce\Utilities\OrderUtil::class) && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
-        if ($hpos) {
-            $table = $wpdb->prefix . 'wc_orders';
-            $sums = $wpdb->get_row($wpdb->prepare("SELECT SUM(date_created_gmt >= %s) AS day, COUNT(*) AS month, SUM(total_amount) AS revenue FROM {$table} WHERE type = 'shop_order' AND status IN ({$in}) AND date_created_gmt >= %s", $day, ...[...$statuses, $month]), ARRAY_A);
-            $last = $wpdb->get_var($wpdb->prepare("SELECT MAX(date_created_gmt) FROM {$table} WHERE type = 'shop_order' AND status IN ({$in})", ...$statuses));
-        } else {
-            $sums = $wpdb->get_row($wpdb->prepare("SELECT SUM(p.post_date_gmt >= %s) AS day, COUNT(*) AS month, SUM(m.meta_value) AS revenue FROM {$wpdb->posts} p LEFT JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_order_total' WHERE p.post_type = 'shop_order' AND p.post_status IN ({$in}) AND p.post_date_gmt >= %s", $day, ...[...$statuses, $month]), ARRAY_A);
-            $last = $wpdb->get_var($wpdb->prepare("SELECT MAX(post_date_gmt) FROM {$wpdb->posts} WHERE post_type = 'shop_order' AND post_status IN ({$in})", ...$statuses));
-        }
-
-        return [
-            'orders_24h' => (int) ($sums['day'] ?? 0),
-            'orders_30d' => (int) ($sums['month'] ?? 0),
-            'revenue_30d' => round((float) ($sums['revenue'] ?? 0), 2),
-            'currency' => function_exists('get_woocommerce_currency') ? (string) \get_woocommerce_currency() : '',
-            'last_order' => is_string($last) && $last !== '' ? (int) strtotime($last . ' UTC') : null,
-        ];
     }
 
     /**

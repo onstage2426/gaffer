@@ -123,7 +123,8 @@ final class Update extends Command
             $user = Env::get('RENDER_USER');
             $as = $user !== null && $user !== '' ? ['--user=' . $user] : [];
             $steps->step("Rendered pages before the update (render:snapshot gaffer-update-{$id}" . ($as !== [] ? " {$as[0]}" : '') . ')');
-            $snapshot = $steps->run([PHP_BINARY, "{$theme}/gaffer", 'render:snapshot', "gaffer-update-{$id}", ...$as], $theme, 1800);
+            // Once: render:diff learns what changes by itself from the pages that come out different.
+            $snapshot = $steps->run([PHP_BINARY, "{$theme}/gaffer", 'render:snapshot', "gaffer-update-{$id}", '--once', ...$as], $theme, 1800);
             $steps->detail(self::last_line($snapshot) . ' (' . ($snapshot['seconds'] ?? '?') . ' s)');
             if ($as === [] && str_contains($snapshot['stdout'] ?? '', 'redirect to')) {
                 $steps->detail('So no pages are compared: set RENDER_USER=<a user ID> in .env and update renders as that user.');

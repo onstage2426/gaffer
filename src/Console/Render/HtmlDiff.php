@@ -78,19 +78,20 @@ final class HtmlDiff
      *
      * @param list<string> $old
      * @param list<string> $new
-     * @param array<int, true> $noisy
+     * @param array<int, true> $noisy old lines that change by themselves (the snapshot's takes)
      * @param-out int $quiet
+     * @param array<int, true> $noisy_new new lines that change by themselves (takes after the change)
      * @return list<string>
      */
-    public static function diff(array $old, array $new, int $context = 2, int $max = 40, array $noisy = [], ?int &$quiet = null): array
+    public static function diff(array $old, array $new, int $context = 2, int $max = 40, array $noisy = [], ?int &$quiet = null, array $noisy_new = []): array
     {
         $quiet = 0;
         if ($old === $new) {
             return [];
         }
         $script = self::script($old, $new);
-        if ($noisy !== []) {
-            [$script, $quiet] = self::without_noise($script, $noisy);
+        if ($noisy !== [] || $noisy_new !== []) {
+            [$script, $quiet] = self::without_noise($script, $noisy, $noisy_new);
         }
 
         // Keep changes and the context around them.
@@ -165,25 +166,33 @@ final class HtmlDiff
      * The script with each run of changes whose removed lines are all noisy turned back into the
      * old lines (unchanged), and how many runs that was.
      *
+     * A run also counts as noise when it swaps as many lines as it removes for new ones that changed
+     * by themselves in takes after the change ($noisy_new, numbered in the new lines): a random
+     * value before, another one after.
+     *
      * @param list<array{string, string}> $script
      * @param array<int, true> $noisy
+     * @param array<int, true> $noisy_new
      * @return array{list<array{string, string}>, int}
      */
-    private static function without_noise(array $script, array $noisy): array
+    private static function without_noise(array $script, array $noisy, array $noisy_new = []): array
     {
-        // Runs of consecutive changes, each step with its old line's index (-1 for an added line).
+        // Runs of consecutive changes, each step with its old line's index (-1 for an added line)
+        // and its new line's index (-1 for a removed line).
         $parts = [];
         $i = 0;
+        $j = 0;
         foreach ($script as [$op, $line]) {
             if ($op === '  ') {
                 $parts[] = ['same', $line];
                 $i++;
+                $j++;
                 continue;
             }
             if ($parts === [] || $parts[array_key_last($parts)][0] !== 'run') {
                 $parts[] = ['run', []];
             }
-            $parts[array_key_last($parts)][1][] = [$op, $line, $op === '- ' ? $i++ : -1];
+            $parts[array_key_last($parts)][1][] = [$op, $line, $op === '- ' ? $i++ : -1, $op === '+ ' ? $j++ : -1];
         }
 
         $out = [];
@@ -194,7 +203,9 @@ final class HtmlDiff
                 continue;
             }
             $removed = array_values(array_filter($part, static fn(array $step): bool => $step[0] === '- '));
-            $all_noisy = $removed !== [] && array_diff_key(array_flip(array_column($removed, 2)), $noisy) === [];
+            $added = array_values(array_filter($part, static fn(array $step): bool => $step[0] === '+ '));
+            $all_noisy = ($removed !== [] && array_diff_key(array_flip(array_column($removed, 2)), $noisy) === [])
+                || ($removed !== [] && count($added) === count($removed) && array_diff_key(array_flip(array_column($added, 3)), $noisy_new) === []);
             if ($all_noisy) {
                 $quiet++;
             }

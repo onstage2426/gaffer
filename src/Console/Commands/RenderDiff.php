@@ -106,11 +106,17 @@ final class RenderDiff extends Command
         // The snapshot's noisy lines are numbered in pages normalized as this run does only without
         // --select and with the same ignore list (an older snapshot's extra takes are compared here).
         $noise = !$input->getOption('show-noise') && $select === null && $snapshot->noise_ignore === self::fingerprint($ignore);
+        // A snapshot taken once (--once, as update takes it) has no noise: learn it here instead,
+        // only for the pages that differ, from more takes with this code (most pages are the same
+        // and cost nothing more).
+        $after_noise = !$input->getOption('show-noise') && $select === null && $snapshot->noise_ignore === ''
+            ? self::noise_after($snapshot, $now, $ignore, is_string($url) ? $url : null, $progress)
+            : [];
         $groups = [];
         foreach ($snapshot->pages as $path => $before) {
             $after = Snapshot::page($now[$path]);
             try {
-                $changes = self::compare($before, $after, is_string($select) ? $select : null, $ignore, $noise, $page_quiet);
+                $changes = self::compare($before, $after, is_string($select) ? $select : null, $ignore, $noise, $page_quiet, array_fill_keys($after_noise[$path] ?? [], true));
                 $quiet += $page_quiet;
             } catch (InvalidArgumentException $e) {
                 return $trouble($e->getMessage());
@@ -215,9 +221,10 @@ final class RenderDiff extends Command
      * @param array{http: int, redirect: ?string, error: ?string, html: string} $after
      * @param list<string> $ignore
      * @param-out int $quiet changes left out on lines the snapshot's second take changed by itself
+     * @param array<int, true> $noisy_new lines of $after that changed by themselves in more takes
      * @return list<string>
      */
-    private static function compare(array $before, array $after, ?string $select, array $ignore, bool $noise = true, ?int &$quiet = null): array
+    private static function compare(array $before, array $after, ?string $select, array $ignore, bool $noise = true, ?int &$quiet = null, array $noisy_new = []): array
     {
         $quiet = 0;
         $changes = [];
@@ -233,9 +240,41 @@ final class RenderDiff extends Command
 
         $old = self::lines_of($before['html'], $select, $ignore);
         $noisy = $noise ? array_fill_keys($before['noisy'] ?? [], true) : [];
-        array_push($changes, ...HtmlDiff::diff($old, self::lines_of($after['html'], $select, $ignore), 2, PHP_INT_MAX, $noisy, $quiet));
+        array_push($changes, ...HtmlDiff::diff($old, self::lines_of($after['html'], $select, $ignore), 2, PHP_INT_MAX, $noisy, $quiet, $noisy_new));
 
         return $changes;
+    }
+
+    /**
+     * The lines that change by themselves in this render of the pages that differ from the
+     * snapshot: up to three more takes of those pages (the third and fourth only of pages whose
+     * takes differed, as render:snapshot does), numbered in this render's lines.
+     *
+     * @param array<string, array<string, mixed>|string> $now
+     * @param list<string> $ignore
+     * @return array<string, list<int>>
+     */
+    private static function noise_after(Snapshot $snapshot, array $now, array $ignore, ?string $url, \Closure $progress): array
+    {
+        $pages = [];
+        foreach ($snapshot->pages as $path => $before) {
+            $after = Snapshot::page($now[$path]);
+            if ($after['error'] === null && $after['html'] !== '' && self::lines_of($before['html'], null, $ignore) !== self::lines_of($after['html'], null, $ignore)) {
+                $pages[$path] = $after;
+            }
+        }
+        if ($pages === []) {
+            return [];
+        }
+        $renderer = new Renderer($url, $progress, $snapshot->visitor);
+        $take = static fn(array $paths): array => array_map(Snapshot::page(...), $renderer->render($paths, true));
+        $first = [];
+        $noisy = Snapshot::mark_noise($pages, $take(array_keys($pages)), $ignore, $first);
+        for ($i = 0; $i < 2 && $noisy !== []; $i++) {
+            Snapshot::mark_noise($pages, $take($noisy), $ignore, $first);
+        }
+
+        return array_map(static fn(array $page): array => $page['noisy'] ?? [], $pages);
     }
 
     /**

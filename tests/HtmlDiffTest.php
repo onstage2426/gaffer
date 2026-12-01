@@ -129,4 +129,27 @@ final class HtmlDiffTest extends TestCase
         // Without the second take nothing is left out.
         self::assertNotSame([], HtmlDiff::diff($before, $page('333', '9', 'Tegels', 'Cor')));
     }
+
+    public function test_noise_learned_after_the_change(): void
+    {
+        $page = static fn(string $id, string $title, string $pick): array => HtmlDiff::lines(
+            '<h1>' . $title . '</h1><label for="quantity-7-' . $id . '">Aantal</label><ul><li>' . $pick . '</li></ul><footer>f</footer>',
+        );
+        // A snapshot taken once (no noise), then the page after the change and another take of it.
+        $before = $page('111', 'Tegels', 'Anna');
+        $after = $page('222', 'Tegels', 'Bea');
+        $noisy_new = HtmlDiff::noisy($after, $page('333', 'Tegels', 'Cor'));
+        self::assertSame([], HtmlDiff::diff($before, $after, 2, 40, [], $quiet, $noisy_new));
+        self::assertSame(2, $quiet);
+
+        // A real change still shows next to it.
+        $changed = $page('444', 'Bestrating', 'Dirk');
+        $noisy_new = HtmlDiff::noisy($changed, $page('555', 'Bestrating', 'Eva'));
+        self::assertSame(['- Tegels', '+ Bestrating'], HtmlDiff::diff($before, $changed, 0, 40, [], $quiet, $noisy_new));
+
+        // A removed line next to a noisy one isn't hidden: the swap must be one for one.
+        $gone = array_values(array_filter($page('666', 'Tegels', 'Fay'), static fn(string $l): bool => $l !== '<footer>'));
+        $noisy_new = HtmlDiff::noisy($gone, array_values(array_filter($page('777', 'Tegels', 'Gus'), static fn(string $l): bool => $l !== '<footer>')));
+        self::assertContains('- <footer>', HtmlDiff::diff($before, $gone, 0, 40, [], $quiet, $noisy_new));
+    }
 }

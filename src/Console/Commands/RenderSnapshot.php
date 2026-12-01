@@ -37,7 +37,7 @@ final class RenderSnapshot extends Command
         $this->addOption('cart', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'WooCommerce: render with this product in the cart, ID or ID:quantity (repeatable)');
         $this->addOption('session', null, InputOption::VALUE_REQUIRED, 'Render as the visitor of this ajax:call session (its cookies: cart, login; render:diff does the same)');
         $this->addOption('from', null, InputOption::VALUE_REQUIRED, 'Fetch the pages over HTTP from this site instead of rendering them, e.g. https://www.example.com');
-        $this->addOption('once', null, InputOption::VALUE_NONE, 'Take each page once (faster), not twice: render:diff then can\'t tell what changes by itself (random ids, timers)');
+        $this->addOption('once', null, InputOption::VALUE_NONE, 'Take each page once (faster), not twice: render:diff then learns what changes by itself (random ids, timers) from more takes of the pages that differ');
     }
 
     #[\Override]

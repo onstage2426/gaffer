@@ -178,7 +178,10 @@ answers JSON, never cached: `format` (1), `time`, `site` (url, name, environment
 locked, theme), `gaffer`, `php`, `server` (hostname, address, software), `wordpress` (version,
 `plugins`: every active plugin's slug and version), `woocommerce` (null without), `plugins`
 (Gaffer's plugins), `health`
-(the admin bar's lines and their worst color), `opcache` (null when off or restricted) and
+(the admin bar's lines and their worst color), `opcache` (null when off or restricted),
+`database` (the database server's counters since it started: `uptime`, `questions`, `buffer_pool`,
+`tmp_tables`, `connections` with `refused`, `slow`, `query_cache` (null when off); its settings, and
+`data`, the bytes of the site's tables; null where the server refuses `SHOW GLOBAL STATUS`) and
 `watch` (pages worth fetching as a visitor), `updates` (what WordPress's own update checks last
 found: `core`, `plugins`, `themes`, `translations`, `checked`), `cron` (`disabled`, `overdue`,
 `oldest`), `forms` (Gravity Forms entries in 30 days, `last_entry`;

@@ -8,7 +8,7 @@ namespace Gaffer;
  * The site's state for a monitor that watches many sites (API.md, "Report"): with
  * `define('GAFFER_REPORT_KEY', '<key>')` in wp-config.php, a signed GET of `/?gaffer_report=1` on
  * the site (per site on a multisite) answers JSON: versions, the health lines of the admin bar,
- * OPcache, the pages worth watching, waiting updates, the server, WP-cron, the forms' pulse,
+ * OPcache, the database server's counters, the pages worth watching, waiting updates, the server, WP-cron, the forms' pulse,
  * admin accounts and the theme's Composer packages. Read-only: it answers, it never
  * acts on what it's sent, and it never calls out (updates are what WordPress last found).
  * Without the key, or without a valid signature, the request is an ordinary page request.
@@ -119,6 +119,7 @@ final class SiteReport
             'plugins' => ['gaffer-search' => self::plugin_version('gaffer-search/gaffer-search.php')],
             'health' => ['color' => AdminBar::worst(array_values($states))['color'], 'lines' => $states],
             'opcache' => self::opcache(),
+            'database' => self::database_status(),
             'watch' => self::watch(),
             'updates' => self::updates(),
             'cron' => self::cron(),
@@ -163,6 +164,66 @@ final class SiteReport
         }
 
         return preg_match('/^(\d+\.\d+\.\d+)/', $info, $m) === 1 ? "MySQL {$m[1]}" : $info;
+    }
+
+    /**
+     * The database server's own counters, since it started (a monitor compares two reports for a
+     * rate), its cache and connection settings, and the size of this site's tables (the network's
+     * on a multisite): `SHOW GLOBAL STATUS` and `SHOW GLOBAL VARIABLES` need no privilege. Null
+     * where the server refuses them.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function database_status(): ?array
+    {
+        global $wpdb;
+        $names = static fn(array $list): string => "'" . implode("','", $list) . "'";
+        $suppress = $wpdb->suppress_errors(true);
+        $status = (array) $wpdb->get_results('SHOW GLOBAL STATUS WHERE Variable_name IN (' . $names([
+            'Uptime', 'Questions', 'Slow_queries', 'Max_used_connections', 'Connection_errors_max_connections',
+            'Innodb_buffer_pool_read_requests', 'Innodb_buffer_pool_reads', 'Innodb_buffer_pool_pages_total',
+            'Innodb_buffer_pool_pages_free', 'Created_tmp_tables', 'Created_tmp_disk_tables',
+            'Qcache_hits', 'Qcache_inserts', 'Qcache_lowmem_prunes',
+        ]) . ')', ARRAY_N);
+        $variables = (array) $wpdb->get_results('SHOW GLOBAL VARIABLES WHERE Variable_name IN (' . $names([
+            'innodb_buffer_pool_size', 'max_connections', 'query_cache_type', 'query_cache_size', 'slow_query_log', 'long_query_time',
+        ]) . ')', ARRAY_N);
+        $data = $wpdb->get_var($wpdb->prepare(
+            'SELECT SUM(data_length + index_length) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE %s',
+            $wpdb->esc_like((string) $wpdb->base_prefix) . '%',
+        ));
+        $wpdb->suppress_errors($suppress);
+        $s = [];
+        foreach ([...$status, ...$variables] as $row) {
+            if (is_array($row) && isset($row[0], $row[1])) {
+                $s[strtolower((string) $row[0])] = (string) $row[1];
+            }
+        }
+        if (!isset($s['uptime'])) {
+            return null;
+        }
+        $int = static fn(string $name): ?int => isset($s[$name]) && is_numeric($s[$name]) ? (int) $s[$name] : null;
+        $cache = strtoupper($s['query_cache_type'] ?? 'OFF');
+
+        return [
+            'uptime' => $int('uptime'),
+            'questions' => $int('questions'),
+            'data' => is_numeric($data) ? (int) $data : null,
+            'buffer_pool' => [
+                'size' => $int('innodb_buffer_pool_size'),
+                'pages' => $int('innodb_buffer_pool_pages_total'),
+                'free' => $int('innodb_buffer_pool_pages_free'),
+                'requests' => $int('innodb_buffer_pool_read_requests'),
+                'reads' => $int('innodb_buffer_pool_reads'),
+            ],
+            'tmp_tables' => ['all' => $int('created_tmp_tables'), 'disk' => $int('created_tmp_disk_tables')],
+            'connections' => ['max' => $int('max_connections'), 'max_used' => $int('max_used_connections'), 'refused' => $int('connection_errors_max_connections')],
+            'slow' => ['queries' => $int('slow_queries'), 'log' => in_array(strtoupper($s['slow_query_log'] ?? ''), ['ON', '1'], true), 'seconds' => isset($s['long_query_time']) ? (float) $s['long_query_time'] : null],
+            // Gone in MySQL 8, off by default in MariaDB.
+            'query_cache' => isset($s['query_cache_type']) && $cache !== 'OFF' && $cache !== '0' && $int('query_cache_size') > 0
+                ? ['size' => $int('query_cache_size'), 'hits' => $int('qcache_hits'), 'inserts' => $int('qcache_inserts'), 'prunes' => $int('qcache_lowmem_prunes')]
+                : null,
+        ];
     }
 
     /**

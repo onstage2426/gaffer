@@ -156,6 +156,11 @@ final class Request
         // WooCommerce otherwise makes each render's new session id.
         $GLOBALS['wp_filter']['nonce_life'][PHP_INT_MAX][] = ['function' => static fn(): int => PHP_INT_MAX, 'accepted_args' => 1];
         $GLOBALS['wp_filter']['nonce_user_logged_out'][PHP_INT_MAX][] = ['function' => static fn(): string => 'gaffer-render', 'accepted_args' => 1];
+        // Random picks the same in every render, so render:diff doesn't show them as changes (a
+        // theme's "you may also like" with orderby rand, WooCommerce's related products): RAND()
+        // gets a fixed seed, and WooCommerce doesn't shuffle. Visitors still get random ones.
+        $GLOBALS['wp_filter']['posts_orderby'][PHP_INT_MAX][] = ['function' => static fn(string $orderby): string => (string) preg_replace('/\bRAND\(\s*\)/i', 'RAND(1)', $orderby), 'accepted_args' => 1];
+        $GLOBALS['wp_filter']['woocommerce_product_related_posts_shuffle'][PHP_INT_MAX][] = ['function' => static fn(): bool => false, 'accepted_args' => 1];
         // No WP-cron from a render: wp_cron() on init would spawn the due events (update checks,
         // auto-updates), and a translation or plugin update puts the site in maintenance mode, so
         // the renders after it got WordPress's maintenance page (2026-11-15). Renders write nothing.

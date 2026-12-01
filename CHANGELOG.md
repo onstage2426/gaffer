@@ -9,6 +9,14 @@ the entries since the version in your `composer.lock` after every
 entry marked *Automated (`<rule>`)* is applied by it (`--write`), and what it can't
 see on your theme it lists as by hand.
 
+## 2026-12-01
+
+- **The site report moved out of Gaffer** (`API.md`, "Report"). Gaffer no longer answers
+  `/?gaffer_report=1`; a report plugin in `mu-plugins/` does, and Gaffer adds its version, its
+  plugins, the health lines and the lock to it through the `village_report` filter. Nothing to do
+  in a theme. Find: `grep -n GAFFER_REPORT_KEY wp-config.php`; where it's set, put the report
+  plugin in `wp-content/mu-plugins/` before updating, or the monitor gets an ordinary page.
+
 ## 2026-11-29
 
 - **`formatCurrency()` (`@gaffer/search.js`) needs the currency**, and without a `locale` it uses the

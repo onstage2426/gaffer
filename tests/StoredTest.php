@@ -91,7 +91,6 @@ final class StoredTest extends BaseTestCase
         $lines[] = '# Files Gaffer reads back (a newer version is refused, older ones are read)';
         $lines[] = 'uploads/gaffer/gaffer/backups/migrate/*.json format ' . Backup::FORMAT;
         $lines[] = Baseline::FILE . ' version ' . Baseline::VERSION;
-        $lines[] = 'site report (/?gaffer_report=1) format ' . \Gaffer\SiteReport::FORMAT;
 
         return implode("\n", $lines) . "\n";
     }

@@ -170,27 +170,11 @@ plain data and only gains keys. A theme listens to these; it never dispatches th
 
 ## Report
 
-With `define('GAFFER_REPORT_KEY', '<at least 32 random characters>');` in `wp-config.php`, a
-monitor that holds the same key can read the site's state: `GET /?gaffer_report=1` (per site on a
-multisite) with the headers `X-Gaffer-Time` (Unix time) and `X-Gaffer-Signature` (hex
-HMAC-SHA256 of `gaffer-report\n{time}` with the key, within five minutes of the site's clock)
-answers JSON, never cached: `format` (1), `time`, `site` (url, name, environment, multisite,
-locked, theme), `gaffer`, `php`, `server` (hostname, address, software), `wordpress` (version,
-`plugins`: every active plugin's slug and version), `woocommerce` (null without), `plugins`
-(Gaffer's plugins), `health`
-(the admin bar's lines and their worst color), `opcache` (null when off or restricted),
-`database` (the database server's counters since it started: `uptime`, `questions`, `buffer_pool`,
-`tmp_tables`, `connections` with `refused`, `slow`, `query_cache` (null when off); its settings, and
-`data`, the bytes of the site's tables; null where the server refuses `SHOW GLOBAL STATUS`) and
-`watch` (pages worth fetching as a visitor), `updates` (what WordPress's own update checks last
-found: `core`, `plugins`, `themes`, `translations`, `checked`), `cron` (`disabled`, `overdue`,
-`oldest`), `forms` (Gravity Forms entries in 30 days, `last_entry`;
-null without it), `security` (`admins` by ID with their login, `debug_display`, `file_edit`) and
-`packages` (the theme's Composer packages without the dev ones); `server` also names `os`,
-`kernel`, `database`, `disk` (`free`, `total`) and `container` (true in Docker or Podman: the hostname is the
-container's). Keys are only added; a reader ignores the ones it
-doesn't know. A wrong signature answers 403 with the site's `time`; without the key the request
-is an ordinary page. It only reads: nothing it is sent changes the site.
+Gaffer doesn't answer a monitor itself: a report plugin does (one file in `mu-plugins/`, any
+WordPress site), and applies the filter `village_report` to its answer. Gaffer adds its part there:
+`gaffer` (`version`), `plugins` (Gaffer's plugins and their versions, null when inactive),
+`health` (the admin bar's lines and their worst `color`) and `site.locked` (`GAFFER_LOCK` is set).
+Keys are only added. Without such a plugin, nothing runs.
 
 ## Reserved names
 

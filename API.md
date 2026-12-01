@@ -184,7 +184,8 @@ found: `core`, `plugins`, `themes`, `translations`, `checked`), `cron` (`disable
 `oldest`), `forms` (Gravity Forms entries in 30 days, `last_entry`;
 null without it), `security` (`admins` by ID with their login, `debug_display`, `file_edit`) and
 `packages` (the theme's Composer packages without the dev ones); `server` also names `os`,
-`kernel`, `database` and `disk` (`free`, `total`). Keys are only added; a reader ignores the ones it
+`kernel`, `database`, `disk` (`free`, `total`) and `container` (true in Docker or Podman: the hostname is the
+container's). Keys are only added; a reader ignores the ones it
 doesn't know. A wrong signature answers 403 with the site's `time`; without the key the request
 is an ordinary page. It only reads: nothing it is sent changes the site.
 

@@ -112,6 +112,7 @@ final class SiteReport
                 'kernel' => php_uname('r'),
                 'database' => self::database(),
                 'disk' => self::disk(),
+                'container' => self::container(),
             ],
             'wordpress' => ['version' => (string) $wp_version, 'plugins' => self::active_plugins()],
             'woocommerce' => defined('WC_VERSION') ? ['version' => (string) constant('WC_VERSION')] : null,
@@ -137,6 +138,15 @@ final class SiteReport
         }
 
         return null;
+    }
+
+    /**
+     * Whether PHP runs in a container (Docker's /.dockerenv, Podman's /run/.containerenv): its
+     * hostname is then the container's, not the machine's.
+     */
+    private static function container(): bool
+    {
+        return @file_exists('/.dockerenv') || @file_exists('/run/.containerenv');
     }
 
     /** The database server ("MariaDB 11.4.5"), or null. */

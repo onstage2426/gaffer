@@ -12,6 +12,7 @@ shows every command, `php gaffer <command> --help` its options.
 | `config:show [key]` | The theme's config and what each key means. |
 | `forms:show [name]` | Gravity Forms' forms and fields as the theme sees them. |
 | `ajax:call <Action> key=value … [--session=]`, `ajax:end <session>` | Call an ajax action over HTTP as a visitor (the `gaffer-ajax` skill). |
+| `render:page <path> [--html] [--user=]` | One page as the site renders it (strict variables, past `GAFFER_LOCK`, which answers curl with 403): status, error with file and line, notices, SEO head; the HTML with `--html`. One JSON line after `GAFFER_RENDER_RESULT `. |
 | `render:screenshot`, `render:compare`, `render:styles` | The page in a headless browser (the `gaffer-browser` skill). |
 | `render:snapshot`, `render:diff` | Rendered pages before and after a change (the `gaffer-migrate` skill). |
 | `migrate:*` | Change stored content: rename, remove, set, rollback (the `gaffer-migrate` skill). |

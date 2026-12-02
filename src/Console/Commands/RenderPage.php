@@ -23,7 +23,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * (Render\Request), which loads WordPress at its top level like a web request: this command
  * starts it, passes its output through, and stops it after --timeout seconds.
  */
-#[AsCommand('render:page', 'Render one URL with strict variables (the render:* commands and doctor --wp run it)', hidden: true)]
+#[AsCommand('render:page', 'Render one URL as the site would (strict variables, past GAFFER_LOCK): a JSON result line, with --html the page')]
 final class RenderPage extends Command
 {
     public const string MARKER = Request::MARKER;

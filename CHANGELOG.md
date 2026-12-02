@@ -11,6 +11,11 @@ see on your theme it lists as by hand.
 
 ## 2026-12-02
 
+- **`render:page` is listed** (`php gaffer list`, the CLI guideline): one page as the site renders
+  it, past `GAFFER_LOCK` (which answers curl with 403), as one JSON line after
+  `GAFFER_RENDER_RESULT `; `--html` adds the page. Nothing to do; it replaces parsing a
+  `render:snapshot` for one page.
+
 - **Gaffer's MCP server needs the MCP Adapter plugin itself**, not only its classes: Gravity Forms
   bundles them, and on a site without the plugin `ai:update` wrote the MCP section and `.mcp.json`
   for a `wp mcp-adapter` command that didn't exist (doctor: "The MCP server "gaffer" doesn't

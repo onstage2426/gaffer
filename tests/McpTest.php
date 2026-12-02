@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gaffer\Tests;
 
 use Gaffer\Ai\McpConfig;
+use Gaffer\Mcp\Mcp;
 use Gaffer\Mcp\Tools\BlockUsage;
 use Gaffer\Mcp\Tools\LastErrors;
 
@@ -37,6 +38,15 @@ final class McpTest extends TestCase
             ['message' => "PHP Fatal error:  B\nStack trace:\n#0 {main}", 'count' => 1, 'last' => '03-Oct-2026 10:00:01 UTC'],
             ['message' => 'PHP Warning:  A in /x.php on line 1', 'count' => 2, 'last' => '03-Oct-2026 10:00:02 UTC'],
         ], LastErrors::entries($log, true));
+    }
+
+    public function test_why_a_start_failed_skips_deprecation_notices(): void
+    {
+        $stderr = "PHP Deprecated:  Using null as an array offset is deprecated in phar:///usr/local/bin/wp/Colors.php on line 95\n"
+            . "Error: 'mcp-adapter' is not a registered wp command. See 'wp help' for available commands.\n"
+            . "Deprecated: Using null as an array offset is deprecated in phar:///usr/local/bin/wp/Colors.php on line 95\n\n";
+
+        self::assertSame("Error: 'mcp-adapter' is not a registered wp command. See 'wp help' for available commands.", Mcp::why($stderr));
     }
 
     public function test_json_keeps_empty_objects_and_other_servers(): void

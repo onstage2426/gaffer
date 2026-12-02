@@ -9,6 +9,15 @@ the entries since the version in your `composer.lock` after every
 entry marked *Automated (`<rule>`)* is applied by it (`--write`), and what it can't
 see on your theme it lists as by hand.
 
+## 2026-12-02
+
+- **Gaffer's MCP server needs the MCP Adapter plugin itself**, not only its classes: Gravity Forms
+  bundles them, and on a site without the plugin `ai:update` wrote the MCP section and `.mcp.json`
+  for a `wp mcp-adapter` command that didn't exist (doctor: "The MCP server "gaffer" doesn't
+  start"). Find: `grep -n mcp-adapter .mcp.json`; after `php gaffer ai:update` on such a site the
+  section and the entry are gone. Use the CLI instead (`render:page`, `doctor`), or install the
+  plugin.
+
 ## 2026-12-01
 
 - **The site report moved out of Gaffer** (`API.md`, "Report"). Gaffer no longer answers

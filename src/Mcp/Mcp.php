@@ -31,7 +31,9 @@ final class Mcp
 
     public static function enabled(): bool
     {
-        return class_exists('WP\MCP\Core\McpAdapter')
+        // The plugin's own class, loaded only by its main file: Gravity Forms bundles the adapter's
+        // classes too (McpAdapter exists), but without the plugin there is no `wp mcp-adapter`.
+        return class_exists('WP\MCP\Plugin', false)
             && (\wp_get_environment_type() !== 'production' || Config::get('ai.mcp_production') === true);
     }
 
@@ -160,9 +162,19 @@ final class Mcp
             }
         }
 
-        // The last lines of stderr say why (command not found, unknown server, a PHP fatal); WordPress notices come first.
-        $why = trim(implode("\n", array_slice(array_filter(explode("\n", $stderr), static fn(string $l): bool => trim($l) !== ''), -3)));
+        $why = self::why($stderr);
         throw new RuntimeException("`{$launch['command']} " . implode(' ', $launch['args']) . "` (exit {$exit}) didn't list its tools" . ($why !== '' ? ": {$why}" : '.'));
+    }
+
+    /**
+     * Why a start failed: the last lines of its stderr (command not found, unknown server, a PHP
+     * fatal), without PHP's deprecation notices (WP-CLI's phar on a newer PHP prints many).
+     */
+    public static function why(string $stderr): string
+    {
+        $lines = array_filter(explode("\n", $stderr), static fn(string $l): bool => trim($l) !== '' && preg_match('/^(PHP )?Deprecated:/', trim($l)) !== 1);
+
+        return trim(implode("\n", array_slice($lines, -3)));
     }
 
     /** @return list<Tool> */

@@ -81,6 +81,16 @@ final class BlocksTest extends TestCase
         self::assertStringContainsString('"titel":"C:\\u005c"', Blocks::markup('acf/content-faq', ['titel' => 'C:\\']));
     }
 
+    public function test_null_empties_a_field_as_acf_stores_an_emptied_one(): void
+    {
+        self::assertSame(
+            '<!-- wp:acf/content-faq {"name":"acf/content-faq","data":{"titel":"","_titel":"field_content-faq__titel",'
+            . '"afbeelding":"","_afbeelding":"field_content-faq__afbeelding","knop":"","_knop":"field_content-faq__knop",'
+            . '"categorieen":"","_categorieen":"field_content-faq__categorieen"},"mode":"preview"} /-->',
+            Blocks::markup('acf/content-faq', ['titel' => null, 'afbeelding' => null, 'knop' => null, 'categorieen' => null]),
+        );
+    }
+
     public function test_a_block_without_values_has_empty_data(): void
     {
         self::assertSame('<!-- wp:acf/content-faq {"name":"acf/content-faq","data":[],"mode":"preview"} /-->', Blocks::markup('acf/content-faq', []));
@@ -97,6 +107,8 @@ final class BlocksTest extends TestCase
         yield 'true/false not a bool' => ['acf/content-faq', ['flip' => 1], 'flip is a true/false field: give a bool'];
         yield 'image not an ID' => ['acf/content-faq', ['afbeelding' => 'foto.jpg'], 'afbeelding is an image field: give the attachment ID'];
         yield 'link without a url' => ['acf/content-faq', ['knop' => ['title' => 'x']], 'knop is a link field'];
+        yield 'null for a true/false' => ['acf/content-faq', ['flip' => null], 'flip is a true/false field: give a bool'];
+        yield 'null for a repeater' => ['acf/content-faq', ['vragen' => null], 'vragen is a repeater: give a list of rows'];
         yield 'a bool for text' => ['acf/content-faq', ['titel' => true], 'a bool fits only a true/false field'];
         yield 'group' => ['acf/content-faq', ['instellingen' => ['a' => 'x']], "instellingen is a group: Blocks::markup() doesn't write group fields yet"];
     }

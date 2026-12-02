@@ -39,8 +39,8 @@ php gaffer migrate:rollback <backup>                                  # undo one
 
 - `migrate:set` replaces the field's stored value (a repeater's rows too) in
   every block of that name, or with `--post` in one post; everything else in
-  the content stays as it is. Re-running it with the same value changes
-  nothing. For a value on a post, term or options page (`fields/`), edit it
+  the content stays as it is. `null` empties a field (a link, an image, posts).
+  Re-running it with the same value changes nothing. For a value on a post, term or options page (`fields/`), edit it
   in the admin.
 
 - Moving fields out of the ACF UI/JSON: `migrate:adopt-fields` first. Renames and

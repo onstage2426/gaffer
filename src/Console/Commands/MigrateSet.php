@@ -31,7 +31,7 @@ final class MigrateSet extends MigrateCommand
         parent::configure();
         $this->addArgument('block', InputArgument::REQUIRED, 'The block, e.g. acf/product-offers');
         $this->addArgument('field', InputArgument::REQUIRED, 'A top-level field name of the block');
-        $this->addArgument('value', InputArgument::REQUIRED, 'The value as JSON, as Blocks::markup() takes it: \'[17, 23]\' (posts), \'"Text"\', \'true\', \'[{"vraag": "…"}]\' (repeater rows)');
+        $this->addArgument('value', InputArgument::REQUIRED, 'The value as JSON, as Blocks::markup() takes it: \'[17, 23]\' (posts), \'"Text"\', \'true\', \'[{"vraag": "…"}]\' (repeater rows), null (empty the field)');
         $this->addOption('post', null, InputOption::VALUE_REQUIRED, 'Only in this post (ID); else in every post and widget with the block');
     }
 

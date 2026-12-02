@@ -11,6 +11,10 @@ see on your theme it lists as by hand.
 
 ## 2026-12-02
 
+- **`null` empties a block field** in `Blocks::markup()` and `migrate:set` (a link, an image, a
+  file, posts, text), stored as ACF stores an emptied field; it was refused. Nothing to do: a
+  workaround such as `'{"title":"","url":"","target":""}'` for a link still works.
+
 - **`render:page` is listed** (`php gaffer list`, the CLI guideline): one page as the site renders
   it, past `GAFFER_LOCK` (which answers curl with 403), as one JSON line after
   `GAFFER_RENDER_RESULT `; `--html` adds the page. Nothing to do; it replaces parsing a

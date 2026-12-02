@@ -21,7 +21,8 @@ final class Blocks
     /**
      * The block comment for an ACF block with these values, by field name. Repeater rows are a
      * list of arrays by sub field name; a true/false field takes a bool; images, files and posts
-     * their ID; a link ['title' => …, 'url' => …, 'target' => …]. Fields left out get their
+     * their ID; a link ['title' => …, 'url' => …, 'target' => …]; null empties a field (stored as
+     * ACF stores an emptied one; a repeater takes [], a true/false false). Fields left out get their
      * default, as in the editor. wp_insert_post() and wp_update_post() unslash what they get:
      * write it with wp_slash(), or the JSON's escapes (\u003c) lose their backslashes.
      *
@@ -136,12 +137,15 @@ final class Blocks
         if ($type === 'true_false') {
             return is_bool($value) ? ($value ? '1' : '0') : throw new InvalidArgumentException("{$at} is a true/false field: give a bool");
         }
+        if ($value === null) {
+            return ''; // what ACF stores for an emptied field (an empty link, no image, no posts)
+        }
         if (in_array($type, ['image', 'file'], true)) {
-            return is_int($value) && $value > 0 ? $value : throw new InvalidArgumentException("{$at} is an {$type} field: give the attachment ID");
+            return is_int($value) && $value > 0 ? $value : throw new InvalidArgumentException("{$at} is an {$type} field: give the attachment ID, or null to empty it");
         }
         if ($type === 'link') {
             if (!is_array($value) || !is_string($value['url'] ?? null) || array_diff(array_keys($value), ['title', 'url', 'target']) !== []) {
-                throw new InvalidArgumentException("{$at} is a link field: give ['title' => …, 'url' => …, 'target' => …]");
+                throw new InvalidArgumentException("{$at} is a link field: give ['title' => …, 'url' => …, 'target' => …], or null to empty it");
             }
             return ['title' => (string) ($value['title'] ?? ''), 'url' => $value['url'], 'target' => (string) ($value['target'] ?? '')];
         }
@@ -153,7 +157,7 @@ final class Blocks
             return array_map(strval(...), $value);
         }
 
-        throw new InvalidArgumentException("{$at} is a {$type} field: give a value or a list of values");
+        throw new InvalidArgumentException("{$at} is a {$type} field: give a value, a list of values, or null to empty it");
     }
 
     /**

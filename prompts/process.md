@@ -32,3 +32,7 @@ A site built with Gaffer (and its plugins) sent a feedback report. The report, t
   for every `View::render`/`include` of it and name them in the prompt.
 - 2026-11-26 (the road to 1.0): fixes are weighed per site, not per change (step 3); the feedback
   prompt now asks which copied starter code the site had to fix, so copies that drift show up.
+- 2026-12-02 (a remote site's report): copy a remote theme without `vendor`, `vendor.*`,
+  `node_modules` and `storage` (`rsync -e 'ssh -4' --exclude=…`), moving the earlier copy to a
+  dated backup first; the transcript scan (step 2) is a small script pairing `tool_use` ids with
+  their `tool_result`s. Check the report's "plugin isn't installed" claims against what bundles it.

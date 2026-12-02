@@ -357,6 +357,9 @@ included; the theme's own `.ai/guidelines/` get a `doctor` warning above 30 KB).
   WordPress turns `display_errors` off, and running out of memory was a silent
   exit 255. `WordPress::wrong_site()`: `SITE_URL`'s host must be `home_url()`'s
   (else WordPress redirects every render); `doctor --wp` stops there.
+- A plugin's class existing isn't the plugin: Gravity Forms bundles the MCP Adapter's classes
+  (without its `wp mcp-adapter` command). Detect a plugin by what only its main file loads
+  (`class_exists('WP\MCP\Plugin', false)`), never by an autoloadable library class.
 - WooCommerce's term ordering keeps array keys: use `reset($terms)`, not `$terms[0]`.
 - Nav menu item fields (`title`, `url`, …) are dynamic WP_Post properties.
 - Twig `strict_variables` (on with `WP_DEBUG`) is what catches template

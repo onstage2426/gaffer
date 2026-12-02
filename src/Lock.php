@@ -10,7 +10,7 @@ namespace Gaffer;
  * logged-in users and the CLI (Gaffer's renders) pass, and nothing is indexed or page-cached
  * while it's on. The form is WordPress's login page (its stylesheet, markup and the `login_head`,
  * `login_headerurl` and `login_headertext` hooks), so a site's own login styling applies to it too. Only pages: wp-admin, wp-login.php, the REST API, ajax.php and the search
- * endpoint answer as always. Remove the constant at launch.
+ * endpoint answer as always. The form answers 403 with `X-Gaffer-Lock: 1`. Remove the constant at launch.
  *
  * @internal
  */
@@ -69,6 +69,7 @@ final class Lock
         }
         \status_header(403);
         header('Content-Type: text/html; charset=utf-8');
+        header('X-Gaffer-Lock: 1'); // a script or an agent can tell this 403 from others
         \wp_enqueue_style('login');
         ob_start();
         \do_action('login_head'); // WordPress's stylesheet, robots, site icon, and a site's own login styling

@@ -97,9 +97,17 @@ description: Create or change a form in a Gaffer theme (a Gravity Forms form wit
    still stores Gaffer's submissions right), then submit it
    for real through the web server: a valid entry (use an e-mail address on a real domain), one with errors,
    and check the confirmation and the notification. A confirmation alone
-   isn't proof: check the response has no `X-Gaffer-Spam` header and that the
+   isn't proof: spam (honeypot, Turnstile) gets the normal confirmation and a line in
+   `uploads/gaffer/gaffer/logs/spam.log`; check the response has no `X-Gaffer-Spam` header
+   (outside production: the reason) and that the
    entry and the e-mail exist (a script gets no Turnstile token, so with
    Turnstile on, test valid entries in a browser or ask the user). Delete your
    test entries by ID afterwards. Files: `curl -F 'fields[fotos][]=@photo.jpg'
    -F form_name=... -H 'HX-Request: true'` to the action's URL (`ajax:call` sends
    no files); test shrinking in a browser.
+
+## A theme's own form (not Gravity Forms)
+
+An ajax action of the theme that takes a visitor's input (a quote, a sign-up to its own table):
+its template includes the same partial with `FormState::blank('name')`, and the action calls
+`Forms\Spam::check('name')` (the reason, or null) instead of reading those fields itself.

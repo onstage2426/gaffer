@@ -32,7 +32,9 @@ final class GuidelinesCheck implements Check
         foreach ($files as $file) {
             foreach (self::missing((string) file_get_contents($file), $blocks) as $mention) {
                 $report->warning('ai', "Mentions {$mention}, which doesn't exist", $file, null,
-                    'Update or remove it (renamed or deleted?), then php gaffer ai:update.');
+                    'Update or remove it (renamed or deleted?), then php gaffer ai:update.'
+                    . (str_contains($mention, '/') && !str_starts_with($mention, 'acf/') && !str_starts_with($mention, 'wp-content/')
+                        ? ' A file outside the theme (a plugin\'s): write its path from the WordPress root, `wp-content/plugins/…`.' : ''));
             }
         }
 

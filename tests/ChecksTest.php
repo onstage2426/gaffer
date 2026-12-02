@@ -587,6 +587,18 @@ final class ChecksTest extends TestCase
         );
     }
 
+    public function test_a_missing_path_hints_at_the_wordpress_root_for_plugin_files(): void
+    {
+        mkdir("{$this->theme}/.ai/skills/import", 0755, true);
+        file_put_contents("{$this->theme}/.ai/skills/import/SKILL.md", "The plugin's `views/admin.php`; `Theme\\Gone`.\n");
+
+        $hints = array_column($this->findings(new GuidelinesCheck()), 'hint', 'message');
+
+        self::assertStringContainsString('`wp-content/plugins/…`', (string) $hints["Mentions views/admin.php, which doesn't exist"]);
+        self::assertArrayHasKey("Mentions Theme\\Gone, which doesn't exist", $hints);
+        self::assertStringNotContainsString('wp-content', (string) $hints["Mentions Theme\\Gone, which doesn't exist"]);
+    }
+
     public function test_replaced_gaffer_guidelines_and_skills_are_listed(): void
     {
         mkdir("{$this->theme}/.ai/guidelines/plugins", 0755, true);

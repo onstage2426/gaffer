@@ -126,7 +126,9 @@ final class Migration
         if ($lock !== null) {
             // One line per post, however many of its rows change (problems are printed once each).
             $minutes = (int) round((time() - $lock['since']) / 60);
-            $this->problem("post {$post} \"" . get_the_title($post) . "\": open in the editor by user {$lock['user']} (lock {$minutes} min old); try again when they're done");
+            // WordPress's own window: the lock lapses this long after the editor's last heartbeat.
+            $window = (int) apply_filters('wp_check_post_lock_window', 150);
+            $this->problem("post {$post} \"" . get_the_title($post) . "\": open in the editor by user {$lock['user']} (lock {$minutes} min old); try again when they're done (the lock lapses {$window} s after the editor closes)");
             return;
         }
         $this->plan[] = ['location' => $location, 'before' => $before, 'after' => $after, 'summary' => $summary];

@@ -139,7 +139,7 @@ php gaffer migrate:rollback <backup>                                  # undo one
 ## Comparing rendered pages
 
 `render:snapshot [name] [--block=] [--page=] [--user=] [--cart=] [--session=] [--from=]` /
-`render:diff [name] [--select=] [--ignore=] [--lines=] [--json]`
+`render:diff [name] [--select=] [--ignore=] [--lines=] [--views=] [--json]`
 
 - **`render:snapshot`** saves the HTML of doctor's URL sample, every published
   post (any public type) using an ACF block (or only `--block`), and each
@@ -167,6 +167,11 @@ php gaffer migrate:rollback <backup>                                  # undo one
     shows them; `render:snapshot --once` skips the extra takes). What changes
     between days rather than requests (dates around midnight, signed image URLs
     that expire) still goes in `console.render_ignore`.
+  - `--views=<folder>`: templates there are used before `views/` (same paths:
+    `staged/product/card.twig` stands for `views/product/card.twig`), for this run only.
+    On a site without staging: snapshot, then `render:diff --views=staged` shows what
+    the staged templates change before they're copied in (`render:page --views=` for
+    one page).
   - Changes that only reorder lines (random suggestions, items with equal
     counts) are marked "(reorder only)"; `--hide-reorders` leaves them out (a
     page with nothing else counts as the same). A long line that changed is

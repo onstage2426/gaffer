@@ -6,6 +6,7 @@ namespace Gaffer\Console\Commands;
 
 use Composer\Autoload\ClassLoader;
 use Gaffer\Console\Command;
+use Gaffer\Console\Render\Renderer;
 use Gaffer\Console\Render\Request;
 use Gaffer\Paths;
 use ReflectionClass;
@@ -39,6 +40,7 @@ final class RenderPage extends Command
         $this->addOption('user', null, InputOption::VALUE_REQUIRED, 'Render as this user (ID), e.g. the account pages or role prices');
         $this->addOption('session-file', null, InputOption::VALUE_REQUIRED, 'Render with the cookies of this ajax:call cookie jar (its path: the caller\'s theme\'s storage/sessions/{name}.json)');
         $this->addOption('cart', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'WooCommerce: put this product in the cart first, ID or ID:quantity (a variation by its own ID; repeatable)');
+        $this->addOption('views', null, InputOption::VALUE_REQUIRED, 'Use the templates in this folder before the theme\'s views/ (same names, e.g. staged/product/card.twig), for this render only');
         $this->addOption('timeout', null, InputOption::VALUE_REQUIRED, 'Stop the render after this many seconds (an error result)', '120');
     }
 
@@ -53,7 +55,14 @@ final class RenderPage extends Command
             'cart' => array_values(array_map('strval', (array) $input->getOption('cart'))),
             'session_file' => is_string($file = $input->getOption('session-file')) ? $file : null,
             'url' => is_string($url = $input->getOption('url')) ? $url : null,
+            'views' => null,
         ];
+        try {
+            $options['views'] = Renderer::views_dir($input->getOption('views'));
+        } catch (\InvalidArgumentException $e) {
+            $output->writeln("<error>{$e->getMessage()}</error>");
+            return 2;
+        }
         $timeout = max(1, (int) $input->getOption('timeout'));
         if (self::is_admin_path($path)) {
             self::error_line($path, 'admin pages and wp-login.php aren\'t rendered: a render loads WordPress\'s front-end template loader, which answers them with the 404 page');

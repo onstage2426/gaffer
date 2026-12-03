@@ -30,12 +30,33 @@ final class Renderer
     /**
      * @param \Closure(string): void $progress called with each path as it starts
      * @param Visitor|null $visitor who renders (none: an anonymous visitor)
+     * @param string|null $views a folder of templates in front of the theme's views/ (views_dir())
      */
     public function __construct(
         private readonly ?string $url,
         private readonly \Closure $progress,
         private readonly ?Visitor $visitor = null,
+        private readonly ?string $views = null,
     ) {}
+
+    /**
+     * A --views folder as an absolute path (null without one): templates there are used before
+     * the theme's views/ with the same name, for one run (staged templates on a live site).
+     *
+     * @throws \InvalidArgumentException when it isn't a folder
+     */
+    public static function views_dir(mixed $option): ?string
+    {
+        if ($option === null) {
+            return null;
+        }
+        $dir = is_string($option) ? realpath($option) : false;
+        if ($dir === false || !is_dir($dir)) {
+            throw new \InvalidArgumentException('--views: ' . (is_string($option) ? $option : '?') . ' is not a folder');
+        }
+
+        return $dir;
+    }
 
     /**
      * doctor's sample (and render:snapshot's, so `update` compares the same): the front page, a
@@ -179,6 +200,9 @@ final class Renderer
                 $command = [PHP_BINARY, '-d', 'memory_limit=' . ini_get('memory_limit'), $entry, 'render:page', $path, '--no-ansi', '--timeout=' . self::TIMEOUT, ...($html ? ['--html'] : []), ...$visitor];
                 if ($this->url !== null) {
                     $command[] = "--url={$this->url}";
+                }
+                if ($this->views !== null) {
+                    $command[] = "--views={$this->views}";
                 }
                 $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
                 if ($process === false) {

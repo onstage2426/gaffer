@@ -11,6 +11,11 @@ see on your theme it lists as by hand.
 
 ## 2026-12-03
 
+- **New: `--views=<folder>` on `render:page` and `render:diff`**: templates in that folder are used
+  before the theme's `views/` for that run, so staged templates can be compared with the live ones
+  before they're copied in (the `gaffer-migrate` skill). It replaces scripts that call the internal
+  `View::env()->getLoader()->prependPath()`: `grep -rn "View::env()" .ai app inc`, then
+  `render:snapshot` before and `render:diff --views=<folder>` instead.
 - **New: `migrate:apply <plan.json>`** writes values a theme computed per post or term (a
   correction such as `1,06` → `1.06`) to a post type or taxonomy in `fields/`, with the backup,
   read-back and `migrate:rollback` of every `migrate:*` command. Each row names `id`, `field`,

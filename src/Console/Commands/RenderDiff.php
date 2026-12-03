@@ -39,6 +39,7 @@ final class RenderDiff extends Command
         $this->addOption('lines', null, InputOption::VALUE_REQUIRED, 'Lines shown per change', '40');
         $this->addOption('hide-reorders', null, InputOption::VALUE_NONE, 'Hide changes that only reorder lines (random suggestions, equal counts); a page with nothing else counts as the same');
         $this->addOption('show-noise', null, InputOption::VALUE_NONE, 'Also show changes on lines that changed by themselves when the snapshot took each page twice (random ids, timers, random lists); left out by default');
+        $this->addOption('views', null, InputOption::VALUE_REQUIRED, 'Render with the templates in this folder before the theme\'s views/ (same names): what staged templates would change, before copying them in');
         $this->addOption('json', null, InputOption::VALUE_NONE, 'Output as JSON: the counts and each change with its pages and lines (all of them)');
     }
 
@@ -73,6 +74,7 @@ final class RenderDiff extends Command
         try {
             $snapshot = Snapshot::load((string) $input->getArgument('name'));
             HtmlDiff::without('', $ignore); // invalid expressions fail before rendering
+            $views = Renderer::views_dir($input->getOption('views'));
             if ($snapshot->visitor->session !== null && !Session::exists($snapshot->visitor->session)) {
                 throw new RuntimeException("The snapshot was rendered as the visitor of session {$snapshot->visitor->session}, which no longer exists: take the snapshot again");
             }
@@ -88,7 +90,8 @@ final class RenderDiff extends Command
                 $output->writeln("<comment>rendering</comment> {$path}");
             }
         };
-        $now = new Renderer(is_string($url = $input->getOption('url')) ? $url : null, $progress, $snapshot->visitor)->render(array_keys($snapshot->pages), true);
+        $renderer = new Renderer(is_string($url = $input->getOption('url')) ? $url : null, $progress, $snapshot->visitor, $views);
+        $now = $renderer->render(array_keys($snapshot->pages), true);
         self::warn_without_engine($now, $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output);
         foreach (['the snapshot' => $snapshot->pages, 'this render' => array_map(Snapshot::page(...), $now)] as $side => $pages) {
             $redirected = Snapshot::redirected($pages);
@@ -110,7 +113,7 @@ final class RenderDiff extends Command
         // only for the pages that differ, from more takes with this code (most pages are the same
         // and cost nothing more).
         $after_noise = !$input->getOption('show-noise') && $select === null && $snapshot->noise_ignore === ''
-            ? self::noise_after($snapshot, $now, $ignore, is_string($url) ? $url : null, $progress)
+            ? self::noise_after($snapshot, $now, $ignore, $renderer)
             : [];
         $groups = [];
         foreach ($snapshot->pages as $path => $before) {
@@ -254,7 +257,7 @@ final class RenderDiff extends Command
      * @param list<string> $ignore
      * @return array<string, list<int>>
      */
-    private static function noise_after(Snapshot $snapshot, array $now, array $ignore, ?string $url, \Closure $progress): array
+    private static function noise_after(Snapshot $snapshot, array $now, array $ignore, Renderer $renderer): array
     {
         $pages = [];
         foreach ($snapshot->pages as $path => $before) {
@@ -266,7 +269,6 @@ final class RenderDiff extends Command
         if ($pages === []) {
             return [];
         }
-        $renderer = new Renderer($url, $progress, $snapshot->visitor);
         $take = static fn(array $paths): array => array_map(Snapshot::page(...), $renderer->render($paths, true));
         $first = [];
         $noisy = Snapshot::mark_noise($pages, $take(array_keys($pages)), $ignore, $first);

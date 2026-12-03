@@ -27,6 +27,9 @@ page's console errors and failed requests. Read the PNGs.
   first `=` outside `[...]` and quotes). `--steps=<json>` is the same as one
   list. `--local-storage key=value` for what a returning visitor has stored;
   `--session=<name>` for an `ajax:call` session's visitor (its cart).
+- **A cookie banner** covers every fresh visit: accept it with a first
+  `--click` (its button's selector, e.g. `--click=.cmplz-accept`) and note that
+  selector in the theme's own guidelines.
 - `--clip=<selector>` shoots one element whole; `--full` the whole page in
   parts of `--slice=1200` px (the window is page-tall then: fixed elements sit
   at the bottom, and one moved off-screen with a transform can show; check

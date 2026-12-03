@@ -9,6 +9,22 @@ the entries since the version in your `composer.lock` after every
 entry marked *Automated (`<rule>`)* is applied by it (`--write`), and what it can't
 see on your theme it lists as by hand.
 
+## 2026-12-03
+
+- **New: `migrate:apply <plan.json>`** writes values a theme computed per post or term (a
+  correction such as `1,06` → `1.06`) to a post type or taxonomy in `fields/`, with the backup,
+  read-back and `migrate:rollback` of every `migrate:*` command. Each row names `id`, `field`,
+  `old` (exactly as stored) and `new`; a row that doesn't match what is stored refuses the run.
+  It replaces scripts that write post meta themselves: `grep -rln "update_post_meta\|update_field"
+  .ai scripts` for such one-off scripts, and use a plan next time (the `gaffer-migrate` skill).
+- **`doctor --wp` warns about stored values of a `number` field in `fields/` that aren't
+  numbers** (`1,06`, `288 stuks`, left from a text field): ACF's number input shows them empty and
+  a save strips the comma. Correct them with `migrate:apply`.
+- **`migrate:*` output:** the dry run names the real backup folder
+  (`uploads/gaffer/gaffer/backups/migrate/`, not `storage/`); from 21 changed pages the cache line
+  says how many and asks for a whole purge instead of listing every URL; the "Undo with:" line
+  comes last. A refusal for a post open in the editor says when the lock lapses.
+
 ## 2026-12-02
 
 - **`null` empties a block field** in `Blocks::markup()` and `migrate:set` (a link, an image, a

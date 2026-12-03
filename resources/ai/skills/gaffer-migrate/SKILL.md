@@ -11,11 +11,15 @@ ACF stores values without their type, and nothing converts them:
 
 - **In place** only when the stored value still means the same: text →
   textarea or wysiwyg, select → radio or button group, image → file (both an
-  ID). Check how the block's PHP reads it.
+  ID); text → number in `fields/` once `doctor --wp` names no stored value that
+  isn't a number. Check how the block's PHP reads it.
+- **Values that need correcting** (`1,06` → `1.06`, `288 stuks` → `288`, on a
+  post type or taxonomy in `fields/`): compute a plan and let
+  `migrate:apply <plan.json>` write it (below). Never a script that writes
+  meta itself: it has no backup, read-back or rollback.
 - **Otherwise add a field with a new name** and stop reading the old one.
   `doctor --wp` then lists the pages that still store the old field: editors
   fill in the new one, then `migrate:remove-field` deletes the old values.
-  Never write a converter.
 
 ## Renaming or removing a block or field
 
@@ -33,6 +37,7 @@ php gaffer migrate:adopt-fields post_type/product --run --delete-groups # a fiel
 php gaffer migrate:remove-leftovers post_type/product                 # a fields/ target: references under an old name, with their values
 php gaffer migrate:remove-field post_type/product excluton_3d_sku     # a fields/ target: every value and reference of a removed field
 php gaffer migrate:set acf/product-offers autos '[17, 23]' --post=12  # set a block field's value (JSON, as Blocks::markup() takes it)
+php gaffer migrate:apply plan.json                                    # write values computed per post or term to a fields/ target
 php gaffer migrate:backups                                            # list the backups --run saved, with their outcome
 php gaffer migrate:rollback <backup>                                  # undo one (dry run; then --run)
 ```
@@ -41,7 +46,15 @@ php gaffer migrate:rollback <backup>                                  # undo one
   every block of that name, or with `--post` in one post; everything else in
   the content stays as it is. `null` empties a field (a link, an image, posts).
   Re-running it with the same value changes nothing. For a value on a post, term or options page (`fields/`), edit it
-  in the admin.
+  in the admin, or for many: `migrate:apply`.
+
+- `migrate:apply` reads `{"target": "post_type/product", "rows": [{"id": 12,
+  "field": "stuks_per_pak", "old": "288 stuks", "new": "288"}, …]}`: make it
+  with a read-only `wp eval-file` script from the stored values (`get_post_meta()`,
+  `old` exactly as stored), and keep the script's rules in the plan's commit or
+  notes. A row whose stored value isn't `old` (or that has none) refuses the
+  whole run: make the plan again. Top-level fields of post types and taxonomies
+  only; options pages in the admin.
 
 - Moving fields out of the ACF UI/JSON: `migrate:adopt-fields` first. Renames and
   removals refuse while a block still stores data under its old field keys.

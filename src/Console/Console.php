@@ -16,6 +16,7 @@ use Gaffer\Console\Commands\FormsShow;
 use Gaffer\Console\Commands\Health;
 use Gaffer\Console\Commands\Init;
 use Gaffer\Console\Commands\MigrateAdoptFields;
+use Gaffer\Console\Commands\MigrateApply;
 use Gaffer\Console\Commands\MigrateBackups;
 use Gaffer\Console\Commands\MigrateRemoveBlock;
 use Gaffer\Console\Commands\MigrateRemoveField;
@@ -79,6 +80,7 @@ final class Console
             new MigrateRenameField(),
             new MigrateRollback(),
             new MigrateSet(),
+            new MigrateApply(),
             new RenderCompare(),
             new RenderDiff(),
             new RenderPage(),

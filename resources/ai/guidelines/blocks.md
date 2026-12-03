@@ -47,4 +47,5 @@ select → radio, image → file); otherwise a field with a new name.
   `Gaffer\Blocks::markup('acf/name', [field => value])`, never hand-written
   block comments; pass `wp_slash($content)` to `wp_insert_post()`/`wp_update_post()`.
   Save a post's content before a script overwrites it (only `migrate:*` keeps
-  backups). Never write a converter or a throwaway script that writes content.
+  backups). Stored values that need correcting go through `migrate:apply`'s plan
+  (the `gaffer-migrate` skill), never a script that writes them itself.

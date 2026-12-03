@@ -11,6 +11,9 @@ see on your theme it lists as by hand.
 
 ## 2026-12-03
 
+- **`render:diff` names where a page failed** (`! now: … (file:line)`: a broken staged template
+  under `--views`), and **doctor's number-field check leaves out revisions** (they keep what a
+  post stored then and aren't on the site). Nothing to do.
 - **New: `--views=<folder>` on `render:page` and `render:diff`**: templates in that folder are used
   before the theme's `views/` for that run, so staged templates can be compared with the live ones
   before they're copied in (the `gaffer-migrate` skill). It replaces scripts that call the internal

@@ -119,7 +119,7 @@ final class Snapshot
     /**
      * A page from a render result (Renderer::render() with html), or from why it has none.
      *
-     * @param array{status: string, error: ?string, redirect: ?string, http: int, html?: string}|string $result
+     * @param array{status: string, error: ?string, redirect: ?string, http: int, file?: ?string, line?: ?int, html?: string}|string $result
      * @return Page
      */
     public static function page(array|string $result): array
@@ -128,7 +128,15 @@ final class Snapshot
             return ['http' => 0, 'redirect' => null, 'error' => $result, 'html' => ''];
         }
 
-        return ['http' => $result['http'], 'redirect' => $result['redirect'], 'error' => $result['error'], 'html' => $result['html'] ?? ''];
+        // Where it failed belongs to the error: a broken staged template (--views) is named.
+        $error = $result['error'];
+        $file = $result['file'] ?? null;
+        if ($error !== null && $file !== null && $file !== '') {
+            $line = $result['line'] ?? null;
+            $error .= " ({$file}" . ($line !== null ? ":{$line}" : '') . ')';
+        }
+
+        return ['http' => $result['http'], 'redirect' => $result['redirect'], 'error' => $error, 'html' => $result['html'] ?? ''];
     }
 
     /**

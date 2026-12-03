@@ -231,7 +231,7 @@ final class Migration
             return 0;
         }
         if (!$run) {
-            $output->writeln(count($this->plan) . ' location(s) would change. Dry run: nothing was written. Run again with --run: it first saves these locations as they are now to storage/backups/migrate/ (undo with migrate:rollback). A database dump is only needed on a live site, as a second safety net.');
+            $output->writeln(count($this->plan) . ' location(s) would change. Dry run: nothing was written. Run again with --run: it first saves these locations as they are now to ' . Backup::dir() . '/ (undo with migrate:rollback). A database dump is only needed on a live site, as a second safety net.');
             return 0;
         }
 
@@ -332,9 +332,10 @@ final class Migration
         }
 
         $this->log($output, 'written', null, $backup);
-        $output->writeln('Wrote ' . count($this->plan) . ' location(s) and read them back' . ($values !== null ? ', and ACF reads the same ' . count($values) . ' values as before' : '') . '. Undo with: php gaffer migrate:rollback ' . basename($backup));
         $output->writeln('<comment>' . $this->caches() . '</comment>');
         $this->run_after($output);
+        // Last, so the end of a long output (`| tail`) has it.
+        $output->writeln('Wrote ' . count($this->plan) . ' location(s) and read them back' . ($values !== null ? ', and ACF reads the same ' . count($values) . ' values as before' : '') . '. Undo with: php gaffer migrate:rollback ' . basename($backup));
 
         return 0;
     }
@@ -365,9 +366,22 @@ final class Migration
             }
         }
 
+        return self::caches_line($everywhere, array_keys($urls));
+    }
+
+    /** Past this many pages the line asks for a whole purge instead of listing them. */
+    public const int LISTED_PAGES = 20;
+
+    /** @param list<string> $urls */
+    public static function caches_line(?string $everywhere, array $urls): string
+    {
+        if (count($urls) > self::LISTED_PAGES) {
+            return 'Check that page caches show the new content: ' . count($urls) . ' pages changed' . ($everywhere !== null ? " and {$everywhere}" : '') . ': purge the whole cache.';
+        }
+
         return 'Check that page caches show the new content'
             . ($everywhere !== null ? " ({$everywhere}: purge the whole cache)" : '')
-            . ($urls !== [] ? ': ' . implode(' ', array_keys($urls)) : '.');
+            . ($urls !== [] ? ': ' . implode(' ', $urls) : '.');
     }
 
     private function log(OutputInterface $output, string $outcome, ?string $reason, ?string $backup): void

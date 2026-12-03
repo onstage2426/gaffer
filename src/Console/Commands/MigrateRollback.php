@@ -21,7 +21,7 @@ final class MigrateRollback extends MigrateCommand
     protected function configure(): void
     {
         parent::configure();
-        $this->addArgument('backup', InputArgument::REQUIRED, 'Backup file name (from storage/backups/migrate/; php gaffer migrate:backups lists them)');
+        $this->addArgument('backup', InputArgument::REQUIRED, 'Backup file name (from uploads/gaffer/gaffer/backups/migrate/; php gaffer migrate:backups lists them)');
     }
 
     #[\Override]

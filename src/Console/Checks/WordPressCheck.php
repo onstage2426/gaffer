@@ -46,6 +46,7 @@ final class WordPressCheck implements Check
         $this->acf_database_only($report);
         $this->field_types($report);
         $this->field_groups($report);
+        $this->number_values($report);
         $this->woocommerce_templates($report);
         $this->forms($report);
         $this->search($report);
@@ -401,6 +402,42 @@ final class WordPressCheck implements Check
                 $check(FieldGroups::group($target)['fields'], $file);
             } catch (\Throwable) {
                 continue; // FieldGroupsCheck reports it
+            }
+        }
+    }
+
+    /**
+     * Stored values of a fields/ number field that aren't numbers ("1,06", "288 stuks", from when
+     * it was a text field): ACF's number input shows them empty and a save strips the comma
+     * (1,06 becomes 106). Top-level fields of posts and terms; one query per field.
+     */
+    private function number_values(Report $report): void
+    {
+        global $wpdb;
+
+        foreach (FieldGroups::targets() as $target => $file) {
+            try {
+                $fields = FieldGroups::group($target)['fields'];
+            } catch (\Throwable) {
+                continue; // FieldGroupsCheck reports it
+            }
+            [$table, $owner, $kind] = str_starts_with($target, 'taxonomy/') ? [$wpdb->termmeta, 'term_id', 'term'] : [$wpdb->postmeta, 'post_id', 'post'];
+            foreach ($fields as $field) {
+                if (($field['type'] ?? null) !== 'number' || !is_string($field['name'] ?? null) || $field['name'] === '') {
+                    continue;
+                }
+                $row = $wpdb->get_row($wpdb->prepare(
+                    "SELECT COUNT(*) AS n, SUBSTRING_INDEX(GROUP_CONCAT(CONCAT(v.{$owner}, ': \"', LEFT(v.meta_value, 30), '\"') ORDER BY v.{$owner} SEPARATOR ', '), ', ', 5) AS sample
+                     FROM {$table} k JOIN {$table} v ON v.{$owner} = k.{$owner} AND v.meta_key = %s
+                     WHERE k.meta_key = %s AND k.meta_value = %s AND v.meta_value <> ''
+                       AND v.meta_value NOT REGEXP '^[[:space:]]*[-+]?([0-9]+[.]?[0-9]*|[.][0-9]+)([eE][-+]?[0-9]+)?[[:space:]]*$'",
+                    $field['name'], "_{$field['name']}", $field['key'],
+                ));
+                $count = (int) ($row->n ?? 0);
+                if ($count > 0) {
+                    $report->warning('wp', "{$count} stored value(s) of the number field \"{$field['name']}\" aren't numbers", $file, null,
+                        "{$kind} {$row->sample}" . ($count > 5 ? ' …' : '') . ". ACF's number input shows them empty and a save strips the comma (1,06 becomes 106): correct them with php gaffer migrate:apply (gaffer-migrate skill).");
+                }
             }
         }
     }

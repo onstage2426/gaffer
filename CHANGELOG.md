@@ -11,6 +11,9 @@ see on your theme it lists as by hand.
 
 ## 2026-12-03
 
+- **New: `render:snapshot --no-sample`** takes only the `--page` pages (and with `--block`, the
+  pages using it), not doctor's sample and every page with a block: two pages took 80 s before.
+  Nothing to do; `render:diff` compares whatever the snapshot has.
 - **`render:diff` names where a page failed** (`! now: … (file:line)`: a broken staged template
   under `--views`), and **doctor's number-field check leaves out revisions** (they keep what a
   post stored then and aren't on the site). Nothing to do.

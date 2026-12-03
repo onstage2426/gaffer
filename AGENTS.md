@@ -438,7 +438,7 @@ included; the theme's own `.ai/guidelines/` get a `doctor` warning above 30 KB).
   server switch a header flips), a doctor check for callables in `inc/` (`doctor --wp` loads it),
   comments/emoji off in Gaffer (the starter does it), WooCommerce tips in guidelines.
 - **Declined (a site's report, 2026-12-02):** `render:snapshot --page` meaning "only these pages"
-  and `doctor --wp --page` (as `doctor --only`: `render:page` renders one page); a guideline line
+  (a second site asked on 2026-12-03: `--no-sample` instead, the user's go) and `doctor --wp --page` (as `doctor --only`: `render:page` renders one page); a guideline line
   for WP-CLI's PHP 8.5 deprecation noise (WP-CLI's and the host's). From another site's report
   that day: an `.env` `SCREENSHOT_CLICK` run before every screenshot (hidden; the skill says to
   `--click` the cookie banner) and a `--path` alias for `render:snapshot --page` (no aliases).

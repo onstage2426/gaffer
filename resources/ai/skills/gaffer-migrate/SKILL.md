@@ -138,7 +138,7 @@ php gaffer migrate:rollback <backup>                                  # undo one
 
 ## Comparing rendered pages
 
-`render:snapshot [name] [--block=] [--page=] [--user=] [--cart=] [--session=] [--from=]` /
+`render:snapshot [name] [--block=] [--page=] [--no-sample] [--user=] [--cart=] [--session=] [--from=]` /
 `render:diff [name] [--select=] [--ignore=] [--lines=] [--views=] [--json]`
 
 - **`render:snapshot`** saves the HTML of doctor's URL sample, every published
@@ -167,6 +167,9 @@ php gaffer migrate:rollback <backup>                                  # undo one
     shows them; `render:snapshot --once` skips the extra takes). What changes
     between days rather than requests (dates around midnight, signed image URLs
     that expire) still goes in `console.render_ignore`.
+  - `render:snapshot --no-sample --page=/a/ --page=/b/`: only those pages (with
+    `--block`, the pages with that block), not doctor's sample and every page with a
+    block: seconds instead of minutes for a change you know the reach of.
   - `--views=<folder>`: templates there are used before `views/` (same paths:
     `staged/product/card.twig` stands for `views/product/card.twig`), for this run only.
     On a site without staging: snapshot, then `render:diff --views=staged` shows what

@@ -33,6 +33,7 @@ final class RenderSnapshot extends Command
         $this->addArgument('name', InputArgument::OPTIONAL, 'Snapshot name', 'snapshot');
         $this->addOption('block', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Only doctor\'s sample and pages using this block (repeatable), e.g. acf/content-faq');
         $this->addOption('page', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Also this page, by its URL path (repeatable), e.g. /afwatering/ or "/winkel/?filter=x"');
+        $this->addOption('no-sample', null, InputOption::VALUE_NONE, 'Only the --page pages and the pages using a --block block: no doctor\'s sample, no other pages with blocks');
         $this->addOption('user', null, InputOption::VALUE_REQUIRED, 'Render logged in as this user ID (render:diff does the same)');
         $this->addOption('cart', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'WooCommerce: render with this product in the cart, ID or ID:quantity (repeatable)');
         $this->addOption('session', null, InputOption::VALUE_REQUIRED, 'Render as the visitor of this ajax:call session (its cookies: cart, login; render:diff does the same)');
@@ -65,7 +66,13 @@ final class RenderSnapshot extends Command
                 return self::FAILURE;
             }
         }
-        $paths = array_values(array_unique([...Renderer::sample(), ...Renderer::using_blocks($blocks), ...$extra]));
+        $sample = !$input->getOption('no-sample');
+        if (!$sample && $extra === [] && $blocks === []) {
+            $output->writeln('<error>--no-sample needs --page or --block: there would be nothing to render</error>');
+            return self::FAILURE;
+        }
+        // Without --block, every page with a theme block goes with the sample; --no-sample takes only what's named.
+        $paths = array_values(array_unique([...($sample ? [...Renderer::sample(), ...Renderer::using_blocks($blocks)] : ($blocks !== [] ? Renderer::using_blocks($blocks) : [])), ...$extra]));
         $output->writeln('Saving ' . count($paths) . ' pages ' . (is_string($from) ? "from {$from}" : 'rendered with this code') . '...');
         $progress = static function (string $path) use ($output): void {
             if ($output->isVerbose()) {

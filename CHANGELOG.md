@@ -17,6 +17,8 @@ see on your theme it lists as by hand.
   `grep -rln "|t\b" views`. Add the header line, then `doctor`.
 - **`doctor`'s "HTML in PHP" leaves out CSS comments** in a PHP file's output (WooCommerce's
   `emails/email-styles.php` prints CSS): a `<br>` in a comment there was reported. Nothing to do.
+- **`render:screenshot` says where a console error came from** (`(…/app-x.js:3:1201)` after each
+  message, uncaught errors too). Nothing to do.
 
 ## 2026-12-03
 

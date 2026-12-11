@@ -86,10 +86,11 @@ async function main() {
                 const source = message.location().url;
                 // "Failed to load resource" repeats a failed request (listed in failed).
                 if (message.type() === 'error' && (!source || own.has(source) || source === options.url) && !message.text().startsWith('Failed to load resource')) {
-                    messages.add(message.text());
+                    const { lineNumber, columnNumber } = message.location();
+                    messages.add(message.text() + (source ? ` (${short(source)}:${lineNumber + 1}:${columnNumber + 1})` : ''));
                 }
             });
-            page.on('pageerror', (error) => messages.add(String(error.message)));
+            page.on('pageerror', (error) => messages.add(String(error.message) + where(error.stack)));
             page.on('requestfailed', (request) => {
                 if (request.frame() === page.mainFrame()) failed.add(`${short(request.url())} (${request.failure()?.errorText ?? 'failed'})`);
             });
@@ -184,6 +185,13 @@ async function main() {
 }
 
 /** A URL without its query string, at most 150 characters: tokens make them long. */
+// Where an uncaught error was thrown: the first frame of its stack with a URL, " (url:line:column)".
+// Playwright builds that stack from the protocol's 0-based positions.
+function where(stack) {
+    const frame = String(stack ?? '').match(/(?:\(|at )(\S+?):(\d+):(\d+)\)?$/m);
+    return frame ? ` (${short(frame[1])}:${Number(frame[2]) + 1}:${Number(frame[3]) + 1})` : '';
+}
+
 function short(url) {
     const bare = url.split('?')[0];
     return bare.length > 150 ? bare.slice(0, 150) + '…' : bare;

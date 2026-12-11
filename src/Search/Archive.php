@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Gaffer\Search;
 
+use Gaffer\Types\Pagination;
+use Gaffer\Types\PaginationPage;
 use Twig\Markup;
 
 /**
@@ -93,6 +95,25 @@ final readonly class Archive
         $url = ArchiveUrl::url($this->base, [...$this->url_query, 'offset' => max(0, $page - 1) * max(1, (int) ($this->results['limit'] ?? 1))]);
 
         return $this->view_param !== '' ? $url . (str_contains($url, '?') ? '&' : '?') . 'view=' . rawurlencode($this->view_param) : $url;
+    }
+
+    /**
+     * This search's page links, as `pagination.pages()` lists a main query's: `padding` pages on
+     * each side of the current one, the first and the last, a `gap` where pages are left out;
+     * each `link` is page_url(). The browser's `pageNumbers(padding)` picks the same pages, so
+     * the links keep their shape after an ajax search. Empty without the plugin or results.
+     *
+     * @return list<PaginationPage>
+     */
+    public function pages(int $padding = 2): array
+    {
+        $limit = max(1, (int) ($this->results['limit'] ?? 1));
+        if (!$this->available || $this->total < 1) {
+            return [];
+        }
+        $current = intdiv(max(0, (int) ($this->results['offset'] ?? 0)), $limit) + 1;
+
+        return Pagination::window($current, (int) ceil($this->total / $limit), $padding, $this->page_url(...));
     }
 
     /**

@@ -11,6 +11,12 @@ see on your theme it lists as by hand.
 
 ## 2026-12-11
 
+- **New: `search.pages(padding = 2)` on a search archive (`Search::archive()`)**: its page links
+  for the server render (`number`, `link` = `page_url()`, `current`, `gap`), picked as the
+  browser's `pageNumbers(padding)` picks them. A theme that lists an archive's pages with its own
+  code: `grep -rn "page_url" app views`; before a hand-written list of numbers around the current
+  page, after `{% for page in search.pages() %}` (or `$archive->pages()` in PHP). Check: page 1 of
+  a long archive shows the same links before and after an ajax page click.
 - **New: `render:diff --blocks=<folder>` and `render:page --blocks=`**: staged block templates
   (`staged-blocks/hero/hero.twig` for `@block/hero/hero.twig`) used before `blocks/` for one run,
   as `--views` does for `views/`. Nothing to do; scripts that compiled a staged block template

@@ -335,8 +335,8 @@ function removeFilter(filterState, field, value) {
 }
 
 /**
- * The page numbers to show, as Gaffer's `Pagination::pages($padding)` picks them on the
- * server, so the browser continues the page it rendered: `padding` pages either side of the
+ * The page numbers to show, as Gaffer's `Pagination::pages($padding)` and a search archive's
+ * `pages($padding)` pick them on the server (`Pagination::window()`: change both together), so the browser continues the page it rendered: `padding` pages either side of the
  * current one in a window of `2 * padding + 1`, the first and the last page, and `"..."` for a
  * gap — e.g. `total=200, limit=10, offset=40` (page 5 of 20) → `[1, "...", 3, 4, 5, 6, 7, "...", 20]`.
  *

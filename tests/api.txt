@@ -49,6 +49,7 @@ final class Gaffer\Search\Archive @experimental
   attrs(): Twig\Markup
   initial(): Twig\Markup
   page_url(int $page): string
+  pages(int $padding = 2): array
 final class Gaffer\Search\Counter @experimental
   readonly bool $available
   attrs(): Twig\Markup

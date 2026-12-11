@@ -91,14 +91,26 @@ final class Pagination
      */
     public function pages(int $padding = 2): array
     {
-        $total = $this->total_pages;
+        return self::window($this->page, $this->total_pages, $padding, self::link(...));
+    }
+
+    /**
+     * @internal The page list's rule, shared with Search\Archive::pages() and mirrored by the
+     * search JavaScript's getPageNumbers(): change all three together.
+     *
+     * @param \Closure(int): string $link
+     * @return list<PaginationPage>
+     */
+    public static function window(int $current, int $total, int $padding, \Closure $link): array
+    {
         if ($total < 1) {
             return [];
         }
+        $padding = max(0, $padding);
 
         $visible = 2 * $padding + 1;
-        $start = max(1, $this->page - $padding);
-        $end = min($total, max($this->page + $padding, $start + $visible - 1));
+        $start = max(1, $current - $padding);
+        $end = min($total, max($current + $padding, $start + $visible - 1));
         $start = max(1, min($start, $end - $visible + 1));
 
         // Page number => shown (true) or a gap in its place (false).
@@ -120,7 +132,7 @@ final class Pagination
         $pages = [];
         foreach ($shown as $page => $is_page) {
             $pages[] = $is_page
-                ? new PaginationPage($page, self::link($page), $page === $this->page, false)
+                ? new PaginationPage($page, $link($page), $page === $current, false)
                 : new PaginationPage(null, null, false, true);
         }
 

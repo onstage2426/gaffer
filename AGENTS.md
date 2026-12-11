@@ -442,6 +442,11 @@ included; the theme's own `.ai/guidelines/` get a `doctor` warning above 30 KB).
   for WP-CLI's PHP 8.5 deprecation noise (WP-CLI's and the host's). From another site's report
   that day: an `.env` `SCREENSHOT_CLICK` run before every screenshot (hidden; the skill says to
   `--click` the cookie banner) and a `--path` alias for `render:snapshot --page` (no aliases).
+- **From a site's report (2026-12-11):** deferred: `DESIGN_COOKIE` from the process environment or
+  a cookie-jar option, for a screenshot of another site of a network (one site, once). Declined: an
+  `.env` list of request URLs `render:screenshot` leaves out (hidden, like `SCREENSHOT_CLICK`;
+  `grep -v` does it), skipping "HTML in PHP" for strings a `gettext` filter returns (rare; baseline
+  it).
 - **Full-stack audit (2026-11-22), deferred:** the plugin-1.0 freeze list in gaffer-search's
   `docs/compat-debt.md` (Search's `count()`/`facet_counts()` null on failure, `Counter::attrs()`,
   JS locale fallbacks, index name length, the dead settings option, `?check=`, API docs); a

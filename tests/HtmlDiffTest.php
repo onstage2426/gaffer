@@ -152,4 +152,12 @@ final class HtmlDiffTest extends TestCase
         $noisy_new = HtmlDiff::noisy($gone, array_values(array_filter($page('777', 'Tegels', 'Gus'), static fn(string $l): bool => $l !== '<footer>')));
         self::assertContains('- <footer>', HtmlDiff::diff($before, $gone, 0, 40, [], $quiet, $noisy_new));
     }
+
+    public function test_extra_ignores_within_a_line_keep_the_noisy_lines_numbering(): void
+    {
+        $html = "<div>\n<input id=\"quantity-1-123\" name=\"q\">\n<p>x</p>\n<span class='label'>Name</span>\n</div>";
+
+        self::assertTrue(RenderDiff::same_numbering($html, [], ['/id="quantity-\\d+-\\d+"/']));
+        self::assertFalse(RenderDiff::same_numbering($html, [], ["/<span class='label'>[^<]*<\\/span>/"]));
+    }
 }

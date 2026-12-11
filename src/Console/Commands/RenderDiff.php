@@ -108,7 +108,14 @@ final class RenderDiff extends Command
         $quiet = 0;
         // The snapshot's noisy lines are numbered in pages normalized as this run does only without
         // --select and with the same ignore list (an older snapshot's extra takes are compared here).
-        $noise = !$input->getOption('show-noise') && $select === null && $snapshot->noise_ignore === self::fingerprint($ignore);
+        // With extra --ignore patterns, a page whose lines stay as many (each match within a line)
+        // keeps its numbering, so its noise still applies; the pages where it can't are counted.
+        $noise = !$input->getOption('show-noise') && $select === null && $snapshot->noise_ignore !== '';
+        $numbered = $snapshot->noise_ignore === self::fingerprint($ignore) ? null : self::ignore_list();
+        if ($numbered !== null && $snapshot->noise_ignore !== self::fingerprint($numbered)) {
+            $noise = false; // numbered with another ignore list (console.render_ignore changed since)
+        }
+        $unnumbered = 0;
         // A snapshot taken once (--once, as update takes it) has no noise: learn it here instead,
         // only for the pages that differ, from more takes with this code (most pages are the same
         // and cost nothing more).
@@ -119,7 +126,11 @@ final class RenderDiff extends Command
         foreach ($snapshot->pages as $path => $before) {
             $after = Snapshot::page($now[$path]);
             try {
-                $changes = self::compare($before, $after, is_string($select) ? $select : null, $ignore, $noise, $page_quiet, array_fill_keys($after_noise[$path] ?? [], true));
+                $page_noise = $noise && ($numbered === null || self::same_numbering($before['html'], $numbered, $ignore));
+                if ($noise && !$page_noise && ($before['noisy'] ?? []) !== []) {
+                    $unnumbered++;
+                }
+                $changes = self::compare($before, $after, is_string($select) ? $select : null, $ignore, $page_noise, $page_quiet, array_fill_keys($after_noise[$path] ?? [], true));
                 $quiet += $page_quiet;
             } catch (InvalidArgumentException $e) {
                 return $trouble($e->getMessage());
@@ -181,11 +192,26 @@ final class RenderDiff extends Command
         $output->writeln("{$same} the same, {$differ} different" . ($groups !== [] ? ', ' . count($groups) . ' distinct changes' : '')
             . ($reorders > 0 ? " ({$reorders} only reorder lines: --hide-reorders)" : '') . ($hidden > 0 ? ", {$hidden} reorders hidden" : '')
             . ($quiet > 0 ? ", {$quiet} left out where the page changes by itself (--show-noise)" : '') . '.');
+        if ($unnumbered > 0) {
+            $output->writeln("<comment>On {$unnumbered} page(s) the changes by themselves are shown:</comment> an --ignore pattern there takes whole lines (or spans them), so the snapshot's noisy lines can't be found again. Patterns within one line keep them.");
+        }
         if ($unrendered !== []) {
             $output->writeln('<error>' . count($unrendered) . ' page(s) could not be rendered:</error> ' . implode(', ', array_keys($unrendered)) . ' (the reasons are in the changes above)');
         }
 
         return $code;
+    }
+
+    /**
+     * Whether a page has as many lines with these ignore patterns as with the ones its noisy
+     * lines were numbered with: then line N is the same line in both.
+     *
+     * @param list<string> $numbered
+     * @param list<string> $ignore
+     */
+    public static function same_numbering(string $html, array $numbered, array $ignore): bool
+    {
+        return count(self::lines_of($html, null, $numbered)) === count(self::lines_of($html, null, $ignore));
     }
 
     /**

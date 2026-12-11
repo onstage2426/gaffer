@@ -11,6 +11,11 @@ see on your theme it lists as by hand.
 
 ## 2026-12-11
 
+- **`render:diff --ignore=` keeps the snapshot's noise:** an extra pattern used to switch off
+  "left out where the page changes by itself" for the whole run, so random ids came back as
+  changes. Now a page keeps it when each match stays within a line; where a pattern takes whole
+  lines, the summary says so. Nothing to do. Gravity Forms' state tokens and honeypot label are
+  ignored already: drop those `--ignore`s from your own skills (`grep -rn "gform_currency" .ai`).
 - **Cards from `Search::cards()` keep the `sizes` their template gave** when printed in a block:
   WordPress prefixed `auto, ` there (a page-rendered card didn't have it), and with `auto`
   browsers pick by rendered width, too small for an `object-fit: cover` image. Nothing to do;

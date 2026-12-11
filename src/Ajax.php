@@ -164,10 +164,11 @@ final class Ajax
     }
 
     /**
-     * Ends the request with an error status and no body. `HX-Reswap: none`: htmx 4 swaps
-     * error responses by default, and an empty body would wipe the target (a form). htmx fires its error event either way.
-     *
-     * @internal
+     * Ends the request with an error status and no body, from an action's run(): a
+     * lookup that found nothing (`Ajax::fail(404)`), a request it refuses (403). Sends
+     * `HX-Reswap: none`: htmx 4 swaps error responses by default, and an empty body would
+     * wipe the target (a form); htmx fires its error event either way. The dispatcher
+     * answers missing or wrongly typed parameters itself (400).
      */
     public static function fail(int $status): never
     {

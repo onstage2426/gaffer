@@ -4,6 +4,7 @@ final class Gaffer\Acf
   static post_array(string $selector, Gaffer\Types\Post $post): array
 final class Gaffer\Ajax
   static boot(string $dir): void
+  static fail(int $status): never
   static url(string $action): string
 abstract class Gaffer\AjaxAction
   const METHOD = 'POST'

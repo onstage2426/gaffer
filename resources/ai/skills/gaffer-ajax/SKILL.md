@@ -14,6 +14,8 @@ description: Create or change an ajax action in a Gaffer theme (app/Ajax/{Name}/
    check. Don't re-cast or sanitize types yourself.
 4. Output: usually `View::render('{concept}/x.twig', [...])` with the template
    in `views/` (like any template). Set any cookies before output.
+   To answer with an error instead (an order or token that doesn't match):
+   `Ajax::fail(404)`, never your own `http_response_code()` + `exit`.
 5. SHORTINIT only for a single cheap read with `$wpdb` / `get_option()` and no
    plugins, users or Gaffer types (`public const bool SHORTINIT = true;`).
 6. Frontend: `{{ ajax_url('{Name}') }}` in `hx-get`/`hx-post`/`fetch`.

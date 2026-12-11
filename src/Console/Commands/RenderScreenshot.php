@@ -90,6 +90,14 @@ final class RenderScreenshot extends Command
         }
 
         $out = is_string($target['out'] ?? null) ? $target['out'] : Storage::theme_dir('screenshots/' . BrowserPage::slug($path));
+        // A run with steps, a session or a clip gets its own folder, so it doesn't overwrite the plain page's shots.
+        $variant = self::variant([
+            'steps' => $steps, 'session' => $input->getOption('session'), 'storage' => $storage,
+            'clip' => $clip, 'full' => (bool) $input->getOption('full'), 'slice' => (int) $slice,
+        ]);
+        if ($variant !== null) {
+            $out = Storage::theme_dir('screenshots/' . basename($out) . "-{$variant}");
+        }
         $options = [
             ...$target,
             'widths' => $widths,
@@ -208,6 +216,24 @@ final class RenderScreenshot extends Command
         }
 
         throw new \InvalidArgumentException("{$name} takes selector=value, not \"{$option}\"");
+    }
+
+    /**
+     * A short hash of what changes a run's shots besides the page and widths (steps, a
+     * session, stored state, a clip, --full), or null for the plain page.
+     *
+     * @param array{steps: list<mixed>, session: mixed, storage: array<mixed>, clip: ?string, full: bool, slice: int} $options
+     */
+    public static function variant(array $options): ?string
+    {
+        if ($options['steps'] === [] && $options['session'] === null && $options['storage'] === [] && $options['clip'] === null && !$options['full']) {
+            return null;
+        }
+        if (!$options['full']) {
+            unset($options['slice']); // only --full slices
+        }
+
+        return substr(hash('sha256', (string) json_encode($options)), 0, 8);
     }
 
     /**

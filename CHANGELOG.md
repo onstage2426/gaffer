@@ -24,7 +24,9 @@ see on your theme it lists as by hand.
   in from one helper is removed in one run, with one backup and one `migrate:rollback`. Nothing
   to do.
 - **`render:screenshot` says where a console error came from** (`(…/app-x.js:3:1201)` after each
-  message, uncaught errors too). Nothing to do.
+  message, uncaught errors too), and **a run with steps, `--session`, `--clip` or `--full` writes to
+  a folder of its own** (`storage/screenshots/<page>-<hash>/`), so variants no longer overwrite
+  the page's shots. Scripts that read a fixed folder: use the paths it prints (or `--json`).
 
 ## 2026-12-03
 

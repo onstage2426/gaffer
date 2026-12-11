@@ -76,6 +76,19 @@ final class RenderScreenshotTest extends TestCase
         RenderScreenshot::storage(['vat']);
     }
 
+    public function test_variant(): void
+    {
+        $plain = ['steps' => [], 'session' => null, 'storage' => [], 'clip' => null, 'full' => false, 'slice' => 1200];
+        self::assertNull(RenderScreenshot::variant($plain));
+        self::assertNull(RenderScreenshot::variant([...$plain, 'slice' => 0]), 'only --full slices');
+
+        $click = RenderScreenshot::variant([...$plain, 'steps' => [['click' => '.a']]]);
+        self::assertMatchesRegularExpression('/^[0-9a-f]{8}$/', (string) $click);
+        self::assertNotSame($click, RenderScreenshot::variant([...$plain, 'steps' => [['click' => '.b']]]));
+        self::assertNotSame($click, RenderScreenshot::variant([...$plain, 'steps' => [['click' => '.a']], 'session' => 'co']));
+        self::assertNotNull(RenderScreenshot::variant([...$plain, 'clip' => '#x']));
+    }
+
     public function test_slug(): void
     {
         self::assertSame('home', BrowserPage::slug('/'));

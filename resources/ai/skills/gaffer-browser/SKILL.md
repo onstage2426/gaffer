@@ -19,7 +19,9 @@ quirks (date inputs, `100vh`) only show on a device, so ask the user to check th
 
 `php gaffer render:screenshot <path|design URL|file>` writes PNGs at 390 and
 1440 px (`--width=390,1440`) to `storage/screenshots/{slug}/` and prints the
-page's console errors and failed requests. Read the PNGs.
+page's console errors (with their file:line) and failed requests. Read the PNGs. A run with
+steps, `--session`, `--clip` or `--full` gets a folder of its own (`{slug}-{hash}/`), so
+variants of one page don't overwrite each other: use the paths it prints.
 
 - **States:** `--click`, `--hover`, `--fill=selector=value`,
   `--select=selector=value` (an option by value or text) and `--scroll=<px|selector>`

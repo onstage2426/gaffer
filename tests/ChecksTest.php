@@ -337,6 +337,16 @@ final class ChecksTest extends TestCase
         self::assertSame(4, $findings[0]['line']); // the replacement '' and the patterns aren't markup; '<h2>' is
     }
 
+    public function test_a_css_comment_in_inline_output_is_not_html(): void
+    {
+        mkdir("{$this->theme}/woocommerce/emails", 0755, true);
+        file_put_contents("{$this->theme}/woocommerce/emails/email-styles.php", "<?php defined('ABSPATH') || exit; ?>\n/* each <br> keeps its height */\np { margin: 0; }\n");
+        self::assertSame([], $this->findings(new MarkupCheck()));
+
+        file_put_contents("{$this->theme}/woocommerce/emails/email-styles.php", "<?php ?>\n/* x */ <style>p {}</style>\n");
+        self::assertCount(1, $this->findings(new MarkupCheck()));
+    }
+
     public function test_raw_and_new_markup_need_a_trust_comment(): void
     {
         mkdir("{$this->theme}/views", 0755, true);

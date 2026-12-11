@@ -33,7 +33,9 @@ final class MarkupCheck implements Check
             $lines = [];
             $tokens = PhpToken::tokenize((string) file_get_contents($file));
             foreach ($tokens as $i => $token) {
-                if ($token->is([T_INLINE_HTML, T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE]) && preg_match(self::TAG, $token->text) && !self::pattern($tokens, $i)) {
+                // Inline output can be CSS (WooCommerce's emails/email-styles.php): its /* comments */ aren't markup.
+                $text = $token->is(T_INLINE_HTML) ? (string) preg_replace('#/\*.*?\*/#s', '', $token->text) : $token->text;
+                if ($token->is([T_INLINE_HTML, T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE]) && preg_match(self::TAG, $text) && !self::pattern($tokens, $i)) {
                     $lines[$token->line] = true;
                 }
             }

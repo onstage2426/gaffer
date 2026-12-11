@@ -15,6 +15,8 @@ see on your theme it lists as by hand.
   `Text Domain: <theme>` for `|t`, and without it every render of the template failed while
   `twig:lint` and `doctor` passed. Find it: `grep -n "Text Domain" style.css` and
   `grep -rln "|t\b" views`. Add the header line, then `doctor`.
+- **`doctor`'s "HTML in PHP" leaves out CSS comments** in a PHP file's output (WooCommerce's
+  `emails/email-styles.php` prints CSS): a `<br>` in a comment there was reported. Nothing to do.
 
 ## 2026-12-03
 

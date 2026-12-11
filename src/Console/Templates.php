@@ -319,6 +319,24 @@ final class Templates
     }
 
     /**
+     * Lines with |t, literal or not.
+     *
+     * @return list<int>
+     */
+    public static function translations(Node $node): array
+    {
+        $found = [];
+        if ($node instanceof FilterExpression && $node->getAttribute('name') === 't') {
+            $found[] = $node->getTemplateLine();
+        }
+        foreach ($node as $child) {
+            array_push($found, ...self::translations($child));
+        }
+
+        return $found;
+    }
+
+    /**
      * Lines where |t gets something other than a literal string (`(a ? 'x' : 'y')|t`,
      * a variable): it translates at runtime, but string scanners (WPML, Poedit) only
      * find literals, so translators never see those strings.

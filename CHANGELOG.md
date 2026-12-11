@@ -9,6 +9,13 @@ the entries since the version in your `composer.lock` after every
 entry marked *Automated (`<rule>`)* is applied by it (`--write`), and what it can't
 see on your theme it lists as by hand.
 
+## 2026-12-11
+
+- **`doctor` reports `|t` without a Text Domain header** as an error: `style.css` needs
+  `Text Domain: <theme>` for `|t`, and without it every render of the template failed while
+  `twig:lint` and `doctor` passed. Find it: `grep -n "Text Domain" style.css` and
+  `grep -rln "|t\b" views`. Add the header line, then `doctor`.
+
 ## 2026-12-03
 
 - **New: `render:snapshot --no-sample`** takes only the `--page` pages (and with `--block`, the

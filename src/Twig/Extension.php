@@ -44,15 +44,24 @@ final class Extension
 
     private static function text_domain(): string
     {
-        if (self::$text_domain === null) {
-            $file = Paths::base('style.css');
-            $header = is_file($file) ? (string) file_get_contents($file, length: 8192) : '';
-            if (!preg_match('/^[ \t\/*#@]*Text Domain:(.*)$/mi', $header, $m) || trim($m[1]) === '') {
-                throw new \LogicException("The |t filter needs a Text Domain header in the theme's style.css.");
-            }
-            self::$text_domain = trim($m[1]);
+        return self::$text_domain ??= self::header_text_domain()
+            ?? throw new \LogicException("The |t filter needs a Text Domain header in the theme's style.css.");
+    }
+
+    /**
+     * The Text Domain header of the theme's style.css, or null without one (doctor
+     * reports |t then, before a render fails on it).
+     *
+     * @internal
+     */
+    public static function header_text_domain(): ?string
+    {
+        $file = Paths::base('style.css');
+        $header = is_file($file) ? (string) file_get_contents($file, length: 8192) : '';
+        if (!preg_match('/^[ \t\/*#@]*Text Domain:(.*)$/mi', $header, $m) || trim($m[1]) === '') {
+            return null;
         }
 
-        return self::$text_domain;
+        return trim($m[1]);
     }
 }

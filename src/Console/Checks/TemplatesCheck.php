@@ -9,14 +9,16 @@ use Gaffer\Console\Templates;
 use Gaffer\Console\ThemeFiles;
 use Gaffer\Gaffer;
 use Gaffer\Paths;
+use Gaffer\Twig\Extension;
 use Gaffer\View;
 
 /**
  * Templates that are rendered or included but don't exist, templates nothing
  * uses, includes that hand the partial all of the caller's variables, and
  * get_*() calls that reach past the types into WordPress/WooCommerce, meta() calls
- * (field names belong in the type), |t on anything but a literal string, and an
- * include inside a <form> that brings a <form> of its own.
+ * (field names belong in the type), |t on anything but a literal string, |t without a
+ * Text Domain header in style.css (every render of it fails), and an include inside a
+ * <form> that brings a <form> of its own.
  */
 final class TemplatesCheck implements Check
 {
@@ -30,6 +32,7 @@ final class TemplatesCheck implements Check
         $loader = View::env()->getLoader();
         $templates = Templates::all();
         $used = [];
+        $text_domain = Extension::header_text_domain();
 
         // The whole file, not line by line: the name may be on the next line (a long call, PSR-12).
         foreach (ThemeFiles::find(['php']) as $file) {
@@ -80,6 +83,11 @@ final class TemplatesCheck implements Check
                     $report->warning('views', "Includes {$ref['template']} inside a <form>, and " . ($inner === $ref['template'] ? 'it has' : "it includes {$inner}, which has") . ' a <form> itself', $file, $ref['line'],
                         'Browsers drop a <form> inside another one: its fields then belong to the outer form. Move the include out of the form, or close the form before it.');
                 }
+            }
+            $translated = Templates::translations($module);
+            if ($text_domain === null && $translated !== []) {
+                $report->error('views', "Uses |t, but style.css has no Text Domain header: every render of this template fails", $file, $translated[0],
+                    'Add a "Text Domain: <theme folder name>" line to the header comment in style.css.');
             }
             foreach (Templates::non_literal_translations($module) as $line) {
                 $report->warning('views', '|t on something that isn\'t a literal string', $file, $line,

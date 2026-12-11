@@ -245,6 +245,25 @@ final class ChecksTest extends TestCase
         self::assertSame(1, substr_count($messages, 'Nothing renders or includes this template')); // old.twig, not the multi-line footer.twig
     }
 
+    public function test_t_needs_a_text_domain(): void
+    {
+        mkdir("{$this->theme}/views", 0755, true);
+        file_put_contents("{$this->theme}/views/page.twig", "<p>\n{{ 'Lees meer'|t }}</p>");
+        file_put_contents("{$this->theme}/page.php", "<?php View::render('page.twig', []);");
+        file_put_contents("{$this->theme}/style.css", "/*\nTheme Name: X\n*/");
+        self::reset(View::class, 'env', null);
+        self::reset(Gaffer::class, 'twig', false);
+
+        $found = array_map(static fn(array $f): string => basename((string) $f['file']) . ":{$f['line']} {$f['level']}", array_filter(
+            $this->findings(new TemplatesCheck()),
+            static fn(array $f): bool => str_contains($f['message'], 'Text Domain'),
+        ));
+        self::assertSame(['page.twig:2 error'], array_values($found));
+
+        file_put_contents("{$this->theme}/style.css", "/*\nTheme Name: X\nText Domain: x\n*/");
+        self::assertStringNotContainsString('Text Domain', $this->messages(new TemplatesCheck()));
+    }
+
     public function test_nested_forms_and_meta_in_templates(): void
     {
         mkdir("{$this->theme}/views/components", 0755, true);

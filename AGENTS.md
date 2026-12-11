@@ -447,6 +447,10 @@ included; the theme's own `.ai/guidelines/` get a `doctor` warning above 30 KB).
   `.env` list of request URLs `render:screenshot` leaves out (hidden, like `SCREENSHOT_CLICK`;
   `grep -v` does it), skipping "HTML in PHP" for strings a `gettext` filter returns (rare; baseline
   it).
+- **From the same site's second report that day:** declined: an `offset` on `Search::cards()` and a
+  locked sort in `searchbar()` tokens for a news pager on an index (two sources for page N; the
+  server's own page fetched with htmx is one). Deferred: posts archives on an index
+  (`Search::archive()` beyond products) until a second site needs one.
 - **Full-stack audit (2026-11-22), deferred:** the plugin-1.0 freeze list in gaffer-search's
   `docs/compat-debt.md` (Search's `count()`/`facet_counts()` null on failure, `Counter::attrs()`,
   JS locale fallbacks, index name length, the dead settings option, `?check=`, API docs); a

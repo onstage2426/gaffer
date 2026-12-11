@@ -27,6 +27,24 @@ final class ImageSizes
         self::$given[trim($sizes)] = true;
     }
 
+    /**
+     * Keeps the sizes of every img in HTML rendered in another request (a card stored in a
+     * search index), which this request prints into content: only those a template gave
+     * (without "auto").
+     */
+    public static function keep_in(string $html): void
+    {
+        if (!preg_match_all('/<img\b[^>]*?\ssizes="([^"]*)"/i', $html, $matches)) {
+            return;
+        }
+        foreach ($matches[1] as $sizes) {
+            $sizes = html_entity_decode($sizes, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if (!preg_match('/^\s*auto\s*(,|$)/i', $sizes)) {
+                self::keep($sizes);
+            }
+        }
+    }
+
     public static function without_auto(string $image): string
     {
         $tag = new \WP_HTML_Tag_Processor($image);

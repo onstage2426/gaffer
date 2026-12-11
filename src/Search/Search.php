@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gaffer\Search;
 
 use Gaffer\Config;
+use Gaffer\ImageSizes;
 use Gaffer\Types\Post;
 use Gaffer\Types\Term;
 use Twig\Markup;
@@ -419,7 +420,10 @@ final class Search
         $cards = [];
         foreach ($hits as $hit) {
             if (is_string($hit[$field] ?? null)) {
-                // trusted: rendered from the theme's card template when the index was built
+                // trusted: rendered from the theme's card template when the index was built.
+                // Its sizes were given in that build: printed into block content now, WordPress
+                // would prefix "auto, " (ImageSizes).
+                ImageSizes::keep_in($hit[$field]);
                 $cards[] = new Markup($hit[$field], 'UTF-8');
             }
         }

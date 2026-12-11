@@ -11,6 +11,10 @@ see on your theme it lists as by hand.
 
 ## 2026-12-11
 
+- **Cards from `Search::cards()` keep the `sizes` their template gave** when printed in a block:
+  WordPress prefixed `auto, ` there (a page-rendered card didn't have it), and with `auto`
+  browsers pick by rendered width, too small for an `object-fit: cover` image. Nothing to do;
+  `render:diff` shows the `auto, ` gone on pages with such sliders.
 - **Turnstile per form, and Cloudflare's script only where a widget is:** `'skip_forms' =>
   ['nieuwsbrief']` in `config/turnstile.php` takes those forms off Turnstile: `meta.twig` shows no
   widget and `Spam::check()` asks for no token (the honeypot still covers them). Cloudflare's

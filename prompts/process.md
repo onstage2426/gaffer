@@ -36,3 +36,9 @@ A site built with Gaffer (and its plugins) sent a feedback report. The report, t
   `node_modules` and `storage` (`rsync -e 'ssh -4' --exclude=…`), moving the earlier copy to a
   dated backup first; the transcript scan (step 2) is a small script pairing `tool_use` ids with
   their `tool_result`s. Check the report's "plugin isn't installed" claims against what bundles it.
+- 2026-12-11 (a site's second report that day): a change to what Gaffer's JavaScript shows
+  (page numbers) met a theme's own server-side copy of the old rule, which `bin/dev/usage` can't
+  see. Before changing a JS helper's output, grep the theme copies for code that mirrors it in PHP
+  or Twig, and give the site Gaffer's server half (`Archive::pages()`) in the same round. Check
+  the report's diagnosis in the transcript's commands too: its "random ids despite two takes"
+  came from its own `--ignore` flags.

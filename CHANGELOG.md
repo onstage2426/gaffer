@@ -11,6 +11,14 @@ see on your theme it lists as by hand.
 
 ## 2026-12-11
 
+- **The browser's page numbers are the server's:** `getPageNumbers()` and an Alpine search's
+  `pageNumbers()` now pick pages as `Pagination::pages()` does (two either side of the current
+  page in a window of five, the first and the last), so the page links keep their shape after
+  the first ajax click. Before: page 1 of 4 showed `1 2 … 4` in the browser and `1 2 3 4` from the
+  server. Shows after the next build; a template rendering `pagination.pages(n)` with another
+  padding passes the same to `pageNumbers(n)`. Find them: `grep -rn "pageNumbers\|getPageNumbers"
+  assets views`; a theme that copied `Pagination::pages()` into its JS can call
+  `getPageNumbers(total, limit, offset, padding)` (from `search.js`) instead.
 - **`render:diff --ignore=` keeps the snapshot's noise:** an extra pattern used to switch off
   "left out where the page changes by itself" for the whole run, so random ids came back as
   changes. Now a page keeps it when each match stays within a line; where a pattern takes whole

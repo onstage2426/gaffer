@@ -166,7 +166,7 @@ $search = Search::archive();   // Gaffer\Search\Search; null on other pages
         {% endfor %}
     </form>
     <ul id="archive-list">{% for card in search.cards %}<li>{{ card }}</li>{% endfor %}</ul>
-    {# pages: x-for over pageNumbers(), :href="pageUrl(page)", @click.prevent="goTo(page)" (server render: search.page_url(n)) #}
+    {# pages: x-for over pageNumbers(), :href="pageUrl(page)", @click.prevent="goTo(page)" (server render: search.page_url(n)); pageNumbers(n) picks what pagination.pages(n) does #}
 </div>
 ```
 

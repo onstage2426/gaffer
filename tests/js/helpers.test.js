@@ -95,11 +95,15 @@ describe("facet and filter helpers", () => {
         expect(state.brand).toEqual([]);
     });
 
-    test("getPageNumbers keeps the first, last and neighbouring pages", () => {
-        expect(F.getPageNumbers(200, 10, 40)).toEqual([1, "...", 4, 5, 6, "...", 20]);
+    test("getPageNumbers picks the pages Pagination::pages() does", () => {
+        expect(F.getPageNumbers(200, 10, 40)).toEqual([1, "...", 3, 4, 5, 6, 7, "...", 20]);
+        expect(F.getPageNumbers(40, 10, 0)).toEqual([1, 2, 3, 4]);
         expect(F.getPageNumbers(30, 10, 0)).toEqual([1, 2, 3]);
         expect(F.getPageNumbers(0, 10, 0)).toEqual([1]);
-        expect(F.getPageNumbers(50, 0, 0)).toEqual([1, 2, "...", 50]);
+        expect(F.getPageNumbers(50, 0, 0)).toEqual([1, 2, 3, 4, 5, "...", 50]);
+        expect(F.getPageNumbers(200, 10, 190)).toEqual([1, "...", 16, 17, 18, 19, 20]);
+        expect(F.getPageNumbers(200, 10, 30, 1)).toEqual([1, "...", 3, 4, 5, "...", 20]);
+        expect(F.getPageNumbers(70, 10, 30, 3)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     });
 
     test("formatCurrency follows the locale, needs the currency and is empty for no value", () => {

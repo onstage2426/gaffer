@@ -335,32 +335,34 @@ function removeFilter(filterState, field, value) {
 }
 
 /**
- * Numbered-pagination windowing: always includes page 1 and the last page,
- * the current page's immediate siblings (±1), and `"..."` for any gap larger
- * than 1 between kept pages — e.g. `total=200, limit=10, offset=40` (page 5
- * of 20) → `[1, "...", 4, 5, 6, "...", 20]`.
+ * The page numbers to show, as Gaffer's `Pagination::pages($padding)` picks them on the
+ * server, so the browser continues the page it rendered: `padding` pages either side of the
+ * current one in a window of `2 * padding + 1`, the first and the last page, and `"..."` for a
+ * gap — e.g. `total=200, limit=10, offset=40` (page 5 of 20) → `[1, "...", 3, 4, 5, 6, 7, "...", 20]`.
  *
  * @param {number} total - SearchResponse.total
  * @param {number} limit - the effective limit (SearchResponse.limit, per search.php)
  * @param {number} offset - the effective offset (SearchResponse.offset, per search.php)
+ * @param {number} [padding=2] - as the server's `pages()` takes it
  * @returns {(number|"...")[]}
  */
-function getPageNumbers(total, limit, offset) {
+function getPageNumbers(total, limit, offset, padding = 2) {
     const perPage = Math.max(1, limit);
     const lastPage = Math.max(1, Math.ceil(total / perPage));
     const current = Math.min(lastPage, Math.floor(offset / perPage) + 1);
+    const pad = Math.max(0, Math.floor(padding));
 
-    const kept = [...new Set([1, current - 1, current, current + 1, lastPage])]
-        .filter((p) => p >= 1 && p <= lastPage)
-        .sort((a, b) => a - b);
+    const visible = 2 * pad + 1;
+    let start = Math.max(1, current - pad);
+    const end = Math.min(lastPage, Math.max(current + pad, start + visible - 1));
+    start = Math.max(1, Math.min(start, end - visible + 1));
 
     const pages = [];
-    let prev;
-    for (const p of kept) {
-        if (prev != null && p - prev > 1) pages.push("...");
-        pages.push(p);
-        prev = p;
-    }
+    if (start > 1) pages.push(1);
+    if (start > 2) pages.push("...");
+    for (let p = start; p <= end; p++) pages.push(p);
+    if (end < lastPage - 1) pages.push("...");
+    if (end < lastPage) pages.push(lastPage);
     return pages;
 }
 

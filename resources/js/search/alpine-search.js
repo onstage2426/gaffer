@@ -221,8 +221,9 @@ function createAlpineSearch({ minQueryLength = 0, initial, form, onBeforeRun, on
             return Math.floor(this.offset / (this.limit || 1)) + 1;
         },
 
-        pageNumbers() {
-            return getPageNumbers(this.total, this.limit, this.offset);
+        /** As the server's `pagination.pages(padding)`: pass the same padding. */
+        pageNumbers(padding = 2) {
+            return getPageNumbers(this.total, this.limit, this.offset, padding);
         },
 
         /** Search page `page` (1-based) of the current results. */

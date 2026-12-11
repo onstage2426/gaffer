@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Gaffer\Console\Checks;
 
+use Gaffer\Config;
 use Gaffer\Console\Report;
 use Gaffer\Console\Templates;
 use Gaffer\Console\ThemeFiles;
@@ -80,6 +81,23 @@ final class FormsCheck implements Check
             if (!str_contains($folder, 'Spam::check(')) {
                 $report->warning('forms', 'Takes an e-mail address without a spam check', $file, substr_count($code, "\n", 0, $run[0][1]) + 1,
                     'Bots fill such forms. Its <form> includes ' . self::PARTIAL . " with FormState::blank('{$action}'), and run() starts with `if (Forms\\Spam::check('{$action}') !== null)`: answer as if it worked, without storing or sending anything.");
+            }
+        }
+
+        // turnstile.skip_forms names forms (a template in views/forms/, or what a theme's own action passes
+        // Spam::check()): a typo leaves the form it meant with Turnstile on.
+        $skip = Config::get('turnstile.skip_forms');
+        if ($skip !== null) {
+            $known = array_keys(FormTemplates::all());
+            foreach (ThemeFiles::find(['php'], Paths::ajax()) as $file) {
+                preg_match_all('/Spam::check\(\s*[\'"]([^\'"]+)[\'"]/', (string) file_get_contents($file), $m);
+                array_push($known, ...$m[1]);
+            }
+            foreach (is_array($skip) ? $skip : [$skip] as $name) {
+                if (!is_string($name) || !in_array($name, $known, true)) {
+                    $report->warning('forms', 'turnstile.skip_forms names ' . (is_string($name) ? "\"{$name}\", which is no form" : 'something that isn\'t a form name'), Paths::base('config/turnstile.php'), null,
+                        'A list of form names: views/forms/{name}.twig, or the name an action passes Forms\\Spam::check(). That form still shows and checks Turnstile.');
+                }
             }
         }
 

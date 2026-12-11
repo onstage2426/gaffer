@@ -75,15 +75,15 @@ final readonly class FormState
     }
 
     /**
-     * Turnstile's site key when forms check Turnstile (a site key and the server's secret),
-     * else null: for Gaffer's @gaffer/forms/meta.twig, so the widget shows exactly when
-     * FormAction checks its token.
+     * Turnstile's site key when this form checks Turnstile (a site key and the server's secret,
+     * and the form isn't in turnstile.skip_forms), else null: for Gaffer's @gaffer/forms/meta.twig,
+     * so the widget shows exactly when Spam::check() checks its token.
      *
      * @internal
      */
     public function turnstile_site_key(): ?string
     {
-        return Turnstile::site_key();
+        return Turnstile::enabled_for($this->name) ? Turnstile::site_key() : null;
     }
 
     /**

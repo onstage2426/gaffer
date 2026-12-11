@@ -28,7 +28,7 @@ final class Spam
         $value = static fn(string $key): string => is_string($_POST[$key] ?? null) ? $_POST[$key] : '';
         $reason = match (true) {
             $value('website') !== '' => 'honeypot',
-            !Turnstile::enabled() => null,
+            !Turnstile::enabled_for($form) => null, // off, or the form is in turnstile.skip_forms
             $value('turnstile') === '' => 'turnstile-missing', // no widget answer: a bot, or a widget that didn't render
             !Turnstile::check($value('turnstile')) => 'turnstile-invalid',
             default => null,

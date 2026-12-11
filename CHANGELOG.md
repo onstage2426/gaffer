@@ -11,6 +11,14 @@ see on your theme it lists as by hand.
 
 ## 2026-12-11
 
+- **Turnstile per form, and Cloudflare's script only where a widget is:** `'skip_forms' =>
+  ['nieuwsbrief']` in `config/turnstile.php` takes those forms off Turnstile: `meta.twig` shows no
+  widget and `Spam::check()` asks for no token (the honeypot still covers them). Cloudflare's
+  `api.js` now loads only on pages with a widget (also one an htmx swap brings), not on every page.
+  Nothing to do; a theme that dropped the widget or the script for speed by its own means:
+  `grep -rn "turnstile" app inc views config`, and use `skip_forms` instead. `doctor` warns about
+  a `skip_forms` name that is no form. Check after updating: a page with a form shows its widget
+  (`render:screenshot <path>`), a page without one loads no `challenges.cloudflare.com`.
 - **`doctor` reports `|t` without a Text Domain header** as an error: `style.css` needs
   `Text Domain: <theme>` for `|t`, and without it every render of the template failed while
   `twig:lint` and `doctor` passed. Find it: `grep -n "Text Domain" style.css` and

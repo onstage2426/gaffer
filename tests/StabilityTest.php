@@ -78,6 +78,38 @@ final class StabilityTest extends TestCase
         self::assertStringContainsString('class="cf-turnstile mb-5" data-sitekey="0xKEY" data-response-field-name="turnstile" data-appearance="interaction-only" data-language="nl"></div>', $html);
     }
 
+    #[RunInSeparateProcess]
+    public function test_a_skipped_form_shows_no_widget_and_is_not_checked(): void
+    {
+        file_put_contents("{$this->theme}/config/turnstile.php", "<?php return ['site_key' => '0xKEY', 'skip_forms' => ['nieuwsbrief']];");
+        Config::load("{$this->theme}/config");
+        Paths::set_base($this->theme);
+        define('TURNSTILE_SECRET_KEY', 'secret');
+
+        self::assertStringContainsString('cf-turnstile', self::meta(FormState::blank('contact')));
+        self::assertStringNotContainsString('cf-turnstile', self::meta(FormState::blank('nieuwsbrief')));
+
+        $_POST = ['website' => '', 'turnstile' => ''];
+        self::assertSame('turnstile-missing', Spam::check('contact'));
+        self::assertNull(Spam::check('nieuwsbrief')); // no widget, no token to ask for
+        $_POST = ['website' => 'http://spam', 'turnstile' => ''];
+        self::assertSame('honeypot', Spam::check('nieuwsbrief')); // the honeypot still covers it
+        $_POST = [];
+    }
+
+    public function test_skip_forms_must_name_forms(): void
+    {
+        file_put_contents("{$this->theme}/views/forms/nieuwsbrief.twig", "<form>{{ include('@gaffer/forms/meta.twig', { form: form }, with_context = false) }}</form>");
+        mkdir("{$this->theme}/app/Ajax/Quote", 0755, true);
+        file_put_contents("{$this->theme}/app/Ajax/Quote/Quote.php", "<?php\nclass Quote extends \\Gaffer\\AjaxAction\n{\n    public function run(): void { if (\\Gaffer\\Forms\\Spam::check('offerte') !== null) { return; } }\n}");
+        file_put_contents("{$this->theme}/config/turnstile.php", "<?php return ['skip_forms' => ['nieuwsbrief', 'offerte', 'nieuwbrief']];");
+        Config::load("{$this->theme}/config");
+        Gaffer::twig();
+
+        $found = array_values(array_filter(array_map(static fn(array $f): string => $f['message'], $this->findings(new FormsCheck())), static fn(string $m): bool => str_contains($m, 'skip_forms')));
+        self::assertSame(['turnstile.skip_forms names "nieuwbrief", which is no form'], $found);
+    }
+
     public function test_form_templates_must_use_gaffers_partial(): void
     {
         file_put_contents("{$this->theme}/views/forms/contact.twig", "<form>{{ include('components/meta.twig', { form: form }, with_context = false) }}</form>");

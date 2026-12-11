@@ -44,7 +44,10 @@ description: Create or change a form in a Gaffer theme (a Gravity Forms form wit
    `doctor` errors on a form without it, and on `name="website"`,
    `cf-turnstile` or Turnstile's script in theme code). `turnstile` (optional)
    takes the widget's `appearance`, `language`, `theme`, `size` and a `class`.
-   Gaffer loads Cloudflare's script and renders widgets, also after htmx swaps.
+   Gaffer renders widgets, also after htmx swaps, and loads Cloudflare's script only on a page
+   with one. A form that shouldn't have Turnstile (a newsletter on every page, for speed):
+   `'skip_forms' => ['nieuwsbrief']` in `config/turnstile.php`. Gaffer then neither shows nor checks
+   it (the honeypot still does), so never drop the widget or its script another way.
 4. **Files** (only for a form with File Upload fields). The field's settings in Gravity Forms are the rules: allowed
    extensions, maximum size, "Enable Multi-File Upload" with a maximum number,
    required (`forms:show` prints them after the type). Nothing about limits in

@@ -20,6 +20,9 @@ see on your theme it lists as by hand.
 - **`Gaffer\Ajax::fail(int $status)` is public**: an action ends with an error status and no
   body (`HX-Reswap: none`, so htmx keeps the target). Find copies: `grep -rn "HX-Reswap" app`;
   before `http_response_code(404); header('HX-Reswap: none'); exit;`, after `Ajax::fail(404);`.
+- **`migrate:remove-field` takes several blocks** (`acf/a,acf/b`): a field every block spreads
+  in from one helper is removed in one run, with one backup and one `migrate:rollback`. Nothing
+  to do.
 - **`render:screenshot` says where a console error came from** (`(…/app-x.js:3:1201)` after each
   message, uncaught errors too). Nothing to do.
 

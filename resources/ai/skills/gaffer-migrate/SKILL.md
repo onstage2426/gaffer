@@ -30,6 +30,7 @@ php gaffer migrate:rename-field acf/content-faq titel kop             # rename a
 php gaffer migrate:rename-field acf/content-faq vragen.vraag vraag_tekst # rename a sub field (repeater/group)
 php gaffer migrate:rename-block acf/content-faq acf/faq               # rename a block (after its directory and block.json)
 php gaffer migrate:remove-field acf/content-faq vragen.bron           # delete a removed field's values
+php gaffer migrate:remove-field acf/content,acf/content-faq achtergrond # the same field in several blocks (a spread helper): one run, one rollback
 php gaffer migrate:remove-block acf/content-team                      # delete a removed block from all content
 php gaffer migrate:adopt-fields [acf/content-faq|post_type/review]    # after moving a field group from the ACF UI/JSON to fields.php or fields/
 php gaffer migrate:remove-leftovers acf/content-faq                   # delete values of other blocks'/field groups' fields fields.php doesn't have

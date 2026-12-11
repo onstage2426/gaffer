@@ -23,7 +23,7 @@ final class MigrateRemoveField extends MigrateCommand
     protected function configure(): void
     {
         parent::configure();
-        $this->addArgument('target', InputArgument::REQUIRED, 'A block (acf/content-faq) or a fields/ target (post_type/product)');
+        $this->addArgument('target', InputArgument::REQUIRED, 'A block (acf/content-faq), several blocks with the same field (acf/a,acf/b), or a fields/ target (post_type/product)');
         $this->addArgument('field', InputArgument::REQUIRED, 'Field name; a sub field as parent.child, e.g. vragen.bron');
     }
 
@@ -43,28 +43,45 @@ final class MigrateRemoveField extends MigrateCommand
             self::plan_target($migration, $block, $path);
             return;
         }
-        $dir = array_search($block, BlockFields::names(), true);
-        if ($dir === false || !is_file(Paths::blocks() . "/{$dir}/fields.php")) {
-            $migration->problem("{$block} is not a block with a fields.php");
+
+        // Several blocks at once (a field every block spreads in from one helper): one run, one backup, one rollback.
+        $names = array_unique(array_map(trim(...), explode(',', $block)));
+        $prefixes = [];
+        foreach ($names as $name) {
+            $dir = array_search($name, BlockFields::names(), true);
+            if (!str_starts_with($name, 'acf/') || $dir === false || !is_file(Paths::blocks() . "/{$dir}/fields.php")) {
+                $migration->problem("{$name} is not a block with a fields.php");
+                continue;
+            }
+            $prefix = BlockFields::prefix($name);
+            if (MigrateRenameField::has_key(BlockFields::group($dir)['fields'], $prefix . '__' . implode('__', $path))) {
+                $migration->problem("blocks/{$dir}/fields.php still has " . implode('.', $path) . ': remove it there first');
+                continue;
+            }
+            $prefixes[$name] = $prefix;
+        }
+        if (count($prefixes) !== count($names)) {
             return;
         }
 
-        $prefix = BlockFields::prefix($block);
-        $key = $prefix . '__' . implode('__', $path);
-        if (MigrateRenameField::has_key(BlockFields::group($dir)['fields'], $key)) {
-            $migration->problem("blocks/{$dir}/fields.php still has " . implode('.', $path) . ': remove it there first');
-            return;
+        // Each stored post once, however many of the blocks it has: a location is rewritten once per run.
+        $locations = [];
+        foreach (array_keys($prefixes) as $name) {
+            foreach (ContentStore::find("<!-- wp:{$name} ") as $location) {
+                $locations["{$location->kind}:{$location->id}"] ??= $location;
+            }
         }
-
-        foreach (ContentStore::find("<!-- wp:{$block} ") as $location) {
-            $migration->rewrite($location, static function (array $found) use ($block, $prefix, $path): array {
-                if ($found['blockName'] !== $block || !is_array($found['attrs']['data'] ?? null)) {
+        foreach ($locations as $location) {
+            $migration->rewrite($location, static function (array $found) use ($prefixes, $path): array {
+                $name = $found['blockName'] ?? null;
+                if (!is_string($name) || !isset($prefixes[$name]) || !is_array($found['attrs']['data'] ?? null)) {
                     return [$found, 0, []];
                 }
+                $prefix = $prefixes[$name];
                 if ($problems = BlockData::problems($found['attrs']['data'], $prefix)) {
-                    $problems = array_map(static fn(string $p): string => "{$block}: {$p}", $problems);
+                    $problems = array_map(static fn(string $p): string => "{$name}: {$p}", $problems);
                     if (array_any($problems, static fn(string $p): bool => str_contains($p, 'not to a field of this block'))) {
-                        $problems[] = "{$block}: values that point elsewhere are moved by php gaffer migrate:adopt-fields {$block} or, when fields.php has no such field, deleted by php gaffer migrate:remove-leftovers {$block}";
+                        $problems[] = "{$name}: values that point elsewhere are moved by php gaffer migrate:adopt-fields {$name} or, when fields.php has no such field, deleted by php gaffer migrate:remove-leftovers {$name}";
                     }
                     return [$found, 0, $problems];
                 }

@@ -342,8 +342,13 @@ after.
 
 Not supported, and what to do instead:
 
-- Cards for given IDs (recently viewed): an ajax action that renders the card
-  template for them.
+- Cards in a given order (recently viewed, hand-picked): an ajax action (or a
+  `Post::query()` with `post__in`) that renders the card template. `cards(...,
+  filter: ['id' => [12, 34]])` does give those cards, but in the sort's order.
+- A paged posts archive (news) on an index: `cards()` has no offset and
+  `archive()` is products only. Page with the server's own pages (the main query,
+  `pagination.pages()`); for ajax page links, fetch page N itself with htmx
+  (`hx-get` on the link, `hx-select`, `hx-push-url`): one source for every page.
 - Searching a facet's values: `facet_values` and filtering the list in the
   browser.
 - Prices per customer group: `card_variants`.

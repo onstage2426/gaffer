@@ -40,6 +40,7 @@ final class RenderDiff extends Command
         $this->addOption('hide-reorders', null, InputOption::VALUE_NONE, 'Hide changes that only reorder lines (random suggestions, equal counts); a page with nothing else counts as the same');
         $this->addOption('show-noise', null, InputOption::VALUE_NONE, 'Also show changes on lines that changed by themselves when the snapshot took each page twice (random ids, timers, random lists); left out by default');
         $this->addOption('views', null, InputOption::VALUE_REQUIRED, 'Render with the templates in this folder before the theme\'s views/ (same names): what staged templates would change, before copying them in');
+        $this->addOption('blocks', null, InputOption::VALUE_REQUIRED, 'Render with the block templates in this folder before the theme\'s blocks/ (same names: staged-blocks/hero/hero.twig stands for @block/hero/hero.twig)');
         $this->addOption('json', null, InputOption::VALUE_NONE, 'Output as JSON: the counts and each change with its pages and lines (all of them)');
     }
 
@@ -75,6 +76,7 @@ final class RenderDiff extends Command
             $snapshot = Snapshot::load((string) $input->getArgument('name'));
             HtmlDiff::without('', $ignore); // invalid expressions fail before rendering
             $views = Renderer::views_dir($input->getOption('views'));
+            $blocks = Renderer::views_dir($input->getOption('blocks'), '--blocks');
             if ($snapshot->visitor->session !== null && !Session::exists($snapshot->visitor->session)) {
                 throw new RuntimeException("The snapshot was rendered as the visitor of session {$snapshot->visitor->session}, which no longer exists: take the snapshot again");
             }
@@ -90,7 +92,7 @@ final class RenderDiff extends Command
                 $output->writeln("<comment>rendering</comment> {$path}");
             }
         };
-        $renderer = new Renderer(is_string($url = $input->getOption('url')) ? $url : null, $progress, $snapshot->visitor, $views);
+        $renderer = new Renderer(is_string($url = $input->getOption('url')) ? $url : null, $progress, $snapshot->visitor, $views, $blocks);
         $now = $renderer->render(array_keys($snapshot->pages), true);
         self::warn_without_engine($now, $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output);
         foreach (['the snapshot' => $snapshot->pages, 'this render' => array_map(Snapshot::page(...), $now)] as $side => $pages) {

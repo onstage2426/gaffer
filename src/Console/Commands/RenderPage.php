@@ -41,6 +41,7 @@ final class RenderPage extends Command
         $this->addOption('session-file', null, InputOption::VALUE_REQUIRED, 'Render with the cookies of this ajax:call cookie jar (its path: the caller\'s theme\'s storage/sessions/{name}.json)');
         $this->addOption('cart', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'WooCommerce: put this product in the cart first, ID or ID:quantity (a variation by its own ID; repeatable)');
         $this->addOption('views', null, InputOption::VALUE_REQUIRED, 'Use the templates in this folder before the theme\'s views/ (same names, e.g. staged/product/card.twig), for this render only');
+        $this->addOption('blocks', null, InputOption::VALUE_REQUIRED, 'Use the block templates in this folder before the theme\'s blocks/ (same names: staged-blocks/hero/hero.twig stands for @block/hero/hero.twig), for this render only');
         $this->addOption('timeout', null, InputOption::VALUE_REQUIRED, 'Stop the render after this many seconds (an error result)', '120');
     }
 
@@ -56,9 +57,11 @@ final class RenderPage extends Command
             'session_file' => is_string($file = $input->getOption('session-file')) ? $file : null,
             'url' => is_string($url = $input->getOption('url')) ? $url : null,
             'views' => null,
+            'blocks' => null,
         ];
         try {
             $options['views'] = Renderer::views_dir($input->getOption('views'));
+            $options['blocks'] = Renderer::views_dir($input->getOption('blocks'), '--blocks');
         } catch (\InvalidArgumentException $e) {
             $output->writeln("<error>{$e->getMessage()}</error>");
             return 2;

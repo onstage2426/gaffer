@@ -52,6 +52,9 @@ final class Request
     /** --views: a folder of templates used before the theme's views/. */
     private ?string $views = null;
 
+    /** --blocks: a folder of block templates used before the theme's blocks/ (`@block`). */
+    private ?string $blocks = null;
+
     /** What was printed while WordPress loaded (a wp_die() page, a plugin's notice). */
     private string $early = '';
 
@@ -81,7 +84,7 @@ final class Request
     /**
      * Everything that has to be in place before WordPress loads.
      *
-     * @param array{path: string, html: bool, user: ?string, cart: list<string>, session_file?: ?string, url: ?string, views?: ?string} $options
+     * @param array{path: string, html: bool, user: ?string, cart: list<string>, session_file?: ?string, url: ?string, views?: ?string, blocks?: ?string} $options
      * @throws \InvalidArgumentException on a malformed --user or --cart, or a missing --session-file
      */
     public static function start(string $theme, array $options): self
@@ -93,10 +96,11 @@ final class Request
         return $request;
     }
 
-    /** @param array{path: string, html: bool, user: ?string, cart: list<string>, session_file?: ?string, url: ?string, views?: ?string} $options */
+    /** @param array{path: string, html: bool, user: ?string, cart: list<string>, session_file?: ?string, url: ?string, views?: ?string, blocks?: ?string} $options */
     private function prepare(array $options): void
     {
         $this->views = $options['views'] ?? null;
+        $this->blocks = $options['blocks'] ?? null;
         $session = isset($options['session_file']) ? self::session_file($options['session_file']) : []; // throws on a missing jar
         $this->as_visitor($options['user'], $options['cart'], $session); // throws on a malformed value: before anything else
         $path = $options['path'];
@@ -225,6 +229,9 @@ final class Request
         $loader = View::env()->getLoader();
         if ($this->views !== null && $loader instanceof FilesystemLoader) {
             $loader->prependPath($this->views);
+        }
+        if ($this->blocks !== null && $loader instanceof FilesystemLoader) {
+            $loader->prependPath($this->blocks, 'block');
         }
         $this->profile = new Profile();
         View::env()->addExtension(new ProfilerExtension($this->profile));

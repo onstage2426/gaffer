@@ -11,6 +11,10 @@ see on your theme it lists as by hand.
 
 ## 2026-12-11
 
+- **New: `render:diff --blocks=<folder>` and `render:page --blocks=`**: staged block templates
+  (`staged-blocks/hero/hero.twig` for `@block/hero/hero.twig`) used before `blocks/` for one run,
+  as `--views` does for `views/`. Nothing to do; scripts that compiled a staged block template
+  through `View::env()` to compare it can use this instead.
 - **The browser's page numbers are the server's:** `getPageNumbers()` and an Alpine search's
   `pageNumbers()` now pick pages as `Pagination::pages()` does (two either side of the current
   page in a window of five, the first and the last), so the page links keep their shape after

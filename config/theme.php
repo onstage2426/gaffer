@@ -27,6 +27,8 @@ return [
     | Extra classes registered as attribute-based Twig extensions (via
     | #[AsTwigFunction]/#[AsTwigFilter] etc.), on top of Gaffer's own
     | Twig\Extension (config(), ajax_url()), DebugExtension and StringExtension.
+    | Only the attributes count: a classic AbstractExtension's getFunctions()
+    | is never read (doctor says so).
     |
     */
 

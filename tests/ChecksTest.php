@@ -1148,6 +1148,20 @@ final class ChecksTest extends TestCase
         self::assertStringNotContainsString('filter price', $messages);
     }
 
+    public function test_a_twig_extension_without_attributes_registers_nothing(): void
+    {
+        mkdir("{$this->theme}/app", 0755, true);
+        file_put_contents("{$this->theme}/app/ClassicTwig.php", "<?php\nnamespace Theme;\nfinal class ClassicTwig extends \\Twig\\Extension\\AbstractExtension\n{\n    public function getFunctions(): array { return [new \\Twig\\TwigFunction('kenteken', 'strtoupper')]; }\n}\n");
+        require_once "{$this->theme}/app/ClassicTwig.php";
+        file_put_contents("{$this->theme}/config/theme.php", "<?php return ['twig_extensions' => [Theme\\ClassicTwig::class]];");
+        Config::load("{$this->theme}/config");
+
+        $findings = array_values(array_filter($this->findings(new ConfigCheck()), static fn(array $f): bool => str_contains($f['message'], 'ClassicTwig')));
+
+        self::assertSame('theme.twig_extensions: Theme\\ClassicTwig registers no Twig function, filter or test', $findings[0]['message']);
+        self::assertStringStartsWith('Gaffer registers these classes by their attributes, so getFunctions()', (string) $findings[0]['hint']);
+    }
+
     public function test_theme_files_skips_only_the_theme_roots_directories(): void
     {
         foreach (['vendor', 'views/public', 'app/Storage', 'blocks/x/node_modules'] as $dir) {

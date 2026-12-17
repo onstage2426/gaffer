@@ -72,6 +72,13 @@ final class ConfigCheck implements Check
                 $report->error('config', "theme.twig_extensions: class {$class} doesn't exist", Paths::base('config/theme.php'));
                 continue;
             }
+            if (self::twig_names($class) === []) {
+                $classic = is_a($class, \Twig\Extension\ExtensionInterface::class, true);
+                $report->error('config', "theme.twig_extensions: {$class} registers no Twig function, filter or test", (string) new \ReflectionClass($class)->getFileName(), null,
+                    ($classic ? 'Gaffer registers these classes by their attributes, so getFunctions()/getFilters() are never read: ' : '')
+                    . 'mark each method with #[AsTwigFunction(\'name\')], #[AsTwigFilter(\'name\')] or #[AsTwigTest(\'name\')] (Twig\\Attribute\\) and make them static.');
+                continue;
+            }
             foreach (self::twig_names($class) as $name) {
                 if (in_array($name, $gaffers, true) || preg_match('/^(?:function|filter|test) gaffer_/', $name) === 1) {
                     $report->error('config', "{$class} registers the Twig {$name}, a name that is Gaffer's", (string) new \ReflectionClass($class)->getFileName(), null,

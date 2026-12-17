@@ -11,6 +11,13 @@ see on your theme it lists as by hand.
 
 ## 2026-12-17
 
+- **`doctor` reports a `theme.twig_extensions` class that registers nothing**: Gaffer registers
+  these classes by their `#[AsTwigFunction]`/`#[AsTwigFilter]`/`#[AsTwigTest]` attributes, so a
+  classic `AbstractExtension` with `getFunctions()` added no functions, and every template using one
+  failed. Find it: `grep -rn "AbstractExtension\|getFunctions" app`; before
+  `public function getFunctions(): array { return [new TwigFunction('x', [$this, 'x'])]; }`, after
+  `#[AsTwigFunction('x')] public static function x(...)`. Check: `doctor` and `twig:lint`.
+
 - **`render:diff` compares a copy of the theme with a snapshot of the original**: a snapshot now
   records the theme folder WordPress rendered with, and when the diff renders with another one (a
   copy next to the live theme), the snapshot's `/themes/<old>/` paths count as `/themes/<new>/`

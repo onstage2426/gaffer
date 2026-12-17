@@ -11,6 +11,13 @@ see on your theme it lists as by hand.
 
 ## 2026-12-17
 
+- **New: `View::capture(callable $print): Markup`**: what a function prints, for a template to
+  print as it is (WooCommerce's hooks, notices, nonce fields and gateway fields in a thin override).
+  A theme with its own helper: `grep -rn "ob_start" app woocommerce inc`; before
+  `ob_start(); do_action('x'); $html = new Markup(ob_get_clean(), 'UTF-8');` (or a private
+  `output()` returning a string printed with `|raw`), after `$html = View::capture(fn() => do_action('x'));`
+  and `{{ html }}`. Check: `render:diff` shows those pages the same.
+
 - **`doctor` reports `hx-trigger="… from:(#x)"`** (htmx 2's form) as an error: htmx 4 hands the
   parentheses to `querySelectorAll`, which throws, and htmx then stops processing the whole page (no
   htmx anywhere on it). Neither htmx's upgrade checker nor `doctor` caught it. Find it:

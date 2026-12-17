@@ -159,6 +159,7 @@ class Gaffer\Types\Term
   thumbnail(): ?Gaffer\Types\Image
   final title(): string
 final class Gaffer\View
+  static capture(callable $print): Twig\Markup
   static fetch(string $template, array $data = []): string
   static render(string $template, array $data = []): void
   static share(string $key, mixed $value): void

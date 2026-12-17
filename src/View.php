@@ -7,6 +7,7 @@ namespace Gaffer;
 use Closure;
 use LogicException;
 use Twig\Environment;
+use Twig\Markup;
 
 /**
  * Renders Twig templates and owns the Twig environment.
@@ -42,6 +43,27 @@ final class View
     public static function fetch(string $template, array $data = []): string
     {
         return self::env()->render($template, self::$use_shared ? [...self::shared(array_keys($data)), ...$data] : $data);
+    }
+
+    /**
+     * What a function prints, as markup a template prints as it is: the output of WordPress's
+     * and WooCommerce's printing functions in a thin template override
+     * (`'notices' => View::capture(wc_print_notices(...))`, `do_action()`, `wp_nonce_field()`, a
+     * gateway's `payment_fields()`), gathered in the order WooCommerce's own template ran them
+     * (notices are cleared once printed). Trusted as is: it's their output, as their template
+     * would have echoed it.
+     */
+    public static function capture(callable $print): Markup
+    {
+        ob_start();
+        try {
+            $print();
+        } catch (\Throwable $e) {
+            ob_end_clean();
+            throw $e;
+        }
+
+        return new Markup((string) ob_get_clean(), 'UTF-8');
     }
 
     /**

@@ -7,7 +7,10 @@
   template they replace, picked by WooCommerce's own hierarchy (no
   `woocommerce.php` router, no invented names). Each stays thin: gather data,
   `View::render()`, keep what WooCommerce passes in. Variants of one page are a
-  `match` in that template. Each carries the `@version` of WooCommerce's template it mirrors
+  `match` in that template. What WooCommerce prints there (`do_action()`, `wc_print_notices()`,
+  `wp_nonce_field()`, a gateway's `payment_fields()`) goes to the view as
+  `View::capture(fn() => do_action('woocommerce_before_checkout_form', $checkout))`, gathered in
+  the order WooCommerce's template ran it (notices are cleared once printed). Each carries the `@version` of WooCommerce's template it mirrors
   (`doctor --wp` says when WooCommerce's is newer). A thin `single-product.php` prints no Product
   structured data unless the theme does, and shows a password-protected product unless it checks
   `post_password_required()` (WooCommerce's template shows `get_the_password_form()`, which has no classes: style its field and

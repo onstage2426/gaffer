@@ -129,4 +129,24 @@ final class ViewTest extends TestCase
         $this->expectOutputString('hi');
         View::render('t.twig');
     }
+
+    public function test_capture_returns_what_a_function_prints_as_markup(): void
+    {
+        $markup = View::capture(static function (): void {
+            echo '<input type="hidden" name="_wpnonce" value="1">';
+        });
+
+        self::assertInstanceOf(\Twig\Markup::class, $markup);
+        self::assertSame('<input type="hidden" name="_wpnonce" value="1">', (string) $markup);
+
+        $level = ob_get_level();
+        try {
+            View::capture(static function (): void {
+                echo 'half';
+                throw new \RuntimeException('x');
+            });
+        } catch (\RuntimeException) {
+        }
+        self::assertSame($level, ob_get_level());
+    }
 }

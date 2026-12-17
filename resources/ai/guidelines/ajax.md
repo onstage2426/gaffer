@@ -31,6 +31,6 @@ class CartAdd extends AjaxAction
   Wrong method → 405, unknown action → 404, a body over `post_max_size` → 413.
 - **`SHORTINIT = true`** loads WordPress without plugins, the theme, users or
   pluggable functions: for single cheap reads (`$wpdb`, `get_option()`, config,
-  Twig), never with Gaffer types, WooCommerce or `current_user_can()`
+  Twig, `ajax_url()`), never with Gaffer types, WooCommerce or `current_user_can()`
   (`doctor` warns).
 - Test with `php gaffer ajax:call`, not throwaway scripts.

@@ -39,11 +39,20 @@ final class Ajax
     }
 
     /**
-     * Public URL of an ajax action, e.g. Ajax::url('CartAdd').
+     * The path of the ajax.php answering a SHORTINIT action, which loads no theme functions.
+     */
+    private static ?string $shortinit_script = null;
+
+    /**
+     * Public URL of an ajax action, e.g. Ajax::url('CartAdd'). In a SHORTINIT action (no theme
+     * functions) it's the path of the ajax.php answering it (`/wp-content/themes/x/ajax.php?action=CartAdd`):
+     * the same file, on the visitor's own host.
      */
     public static function url(string $action): string
     {
-        return \get_template_directory_uri() . '/ajax.php?action=' . rawurlencode($action);
+        $script = self::$shortinit_script ?? \get_template_directory_uri() . '/ajax.php';
+
+        return $script . '?action=' . rawurlencode($action);
     }
 
     /**
@@ -122,6 +131,7 @@ final class Ajax
         $shortinit = $class::SHORTINIT;
         if ($shortinit) {
             define('SHORTINIT', true);
+            self::$shortinit_script = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
         }
 
         // A full load runs the theme's functions.php, which calls Gaffer::boot().

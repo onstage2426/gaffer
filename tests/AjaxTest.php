@@ -51,4 +51,17 @@ final class AjaxTest extends TestCase
         self::assertSame(['Count' => [], 'Sheet' => ['post' => \Gaffer\Types\Post::class]], \Gaffer\Console\Checks\ContractsCheck::callable_actions());
         spl_autoload_unregister($autoload);
     }
+
+    public function test_url_in_full_and_shortinit_requests(): void
+    {
+        self::assertSame('https://site.test/wp-content/themes/t/ajax.php?action=CartAdd', Ajax::url('CartAdd'));
+
+        $script = new \ReflectionProperty(Ajax::class, 'shortinit_script');
+        $script->setValue(null, '/wp-content/themes/t-copy/ajax.php');
+        try {
+            self::assertSame('/wp-content/themes/t-copy/ajax.php?action=Cart%20Add', Ajax::url('Cart Add'));
+        } finally {
+            $script->setValue(null, null);
+        }
+    }
 }

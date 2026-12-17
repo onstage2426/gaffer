@@ -176,7 +176,7 @@ final class AjaxCheck implements Check
             '/\bWC\(|\bwc_[a-z_]+\(/' => 'WooCommerce (plugins are not loaded)',
             '/\bget_field\(|\bAcf::/' => 'ACF (plugins are not loaded)',
             '/\b(?:current_user_can|wp_verify_nonce|is_user_logged_in|wp_get_current_user)\(/' => 'users and nonces (pluggable functions are not loaded)',
-            '/\bajax_url\(|\bget_template_directory/' => 'theme functions (the theme is not loaded)',
+            '/\bget_template_directory|\bget_stylesheet_directory/' => 'theme functions (the theme is not loaded)',
         ];
 
         foreach (explode("\n", self::without_comments((string) file_get_contents($file))) as $i => $line) {

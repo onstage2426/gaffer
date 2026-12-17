@@ -95,11 +95,18 @@ final class AjaxCheck implements Check
         $actions = [...Ajax::actions(), ...array_keys(Ajax::OWN)];
         foreach (ThemeFiles::find(['php', 'twig']) as $file) {
             $code = (string) file_get_contents($file);
-            preg_match_all('/(?:\bajax_url|\bAjax::url)\(\s*([\'"])([A-Za-z][A-Za-z0-9]*)\1\s*\)/', $code, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+            if (str_ends_with($file, '.php')) {
+                $code = self::without_comments($code);
+            }
+            preg_match_all('/(?<![\w\\\\])(ajax_url|\\\\?Gaffer\\\\Ajax::url|Ajax::url)\(\s*([\'"])([A-Za-z][A-Za-z0-9]*)\2\s*\)/', $code, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+            $imported = (bool) preg_match('/^\s*use\s+\\\\?Gaffer\\\\Ajax\s*;/m', $code);
             foreach ($matches as $m) {
-                if (!in_array($m[2][0], $actions, true)) {
-                    $hint = ConfigStubs::did_you_mean($m[2][0], $actions);
-                    $report->error('ajax', "Calls the ajax action {$m[2][0]}, which doesn't exist (404)", $file, substr_count($code, "\n", 0, $m[0][1]) + 1,
+                if ($m[1][0] === 'Ajax::url' && !$imported) {
+                    continue; // another class named Ajax (the theme's own)
+                }
+                if (!in_array($m[3][0], $actions, true)) {
+                    $hint = ConfigStubs::did_you_mean($m[3][0], $actions);
+                    $report->error('ajax', "Calls the ajax action {$m[3][0]}, which doesn't exist (404)", $file, substr_count($code, "\n", 0, $m[0][1]) + 1,
                         $hint !== null ? "Did you mean {$hint}?" : 'Actions are app/Ajax/{Name}/{Name}.php.');
                 }
             }
@@ -172,7 +179,7 @@ final class AjaxCheck implements Check
             '/\bajax_url\(|\bget_template_directory/' => 'theme functions (the theme is not loaded)',
         ];
 
-        foreach (file($file) ?: [] as $i => $line) {
+        foreach (explode("\n", self::without_comments((string) file_get_contents($file))) as $i => $line) {
             foreach ($unavailable as $pattern => $what) {
                 if (preg_match($pattern, $line)) {
                     $report->warning('ajax', "SHORTINIT action uses {$what}", $file, $i + 1,
@@ -180,5 +187,19 @@ final class AjaxCheck implements Check
                 }
             }
         }
+    }
+
+    /**
+     * PHP code with its comments blanked out (their line breaks kept, so line numbers stay): a
+     * docblock naming `Ajax::url('X')` or a type is not a call.
+     */
+    public static function without_comments(string $code): string
+    {
+        $out = '';
+        foreach (\PhpToken::tokenize($code) as $token) {
+            $out .= $token->is([T_COMMENT, T_DOC_COMMENT]) ? str_repeat("\n", substr_count($token->text, "\n")) : $token->text;
+        }
+
+        return $out;
     }
 }

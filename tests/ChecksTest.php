@@ -538,6 +538,33 @@ final class ChecksTest extends TestCase
         self::assertStringNotContainsString('action Form', $messages); // Gaffer's own
     }
 
+    public function test_ajax_urls_only_gaffers_and_not_in_comments(): void
+    {
+        mkdir("{$this->theme}/app/Support", 0755, true);
+        file_put_contents("{$this->theme}/app/Support/Links.php", <<<'PHP'
+            <?php
+            namespace Theme\Support;
+            use Gaffer\Ajax;
+            /** Like Ajax::url('Commented'). */
+            final class Links
+            {
+                // Ajax::url('AlsoCommented')
+                public static function a(): string { return Ajax::url('Missing1') . \Theme\Support\Ajax::url('Theirs'); }
+                public static function b(): string { return \Gaffer\Ajax::url('Missing2'); }
+            }
+            PHP);
+        file_put_contents("{$this->theme}/app/Support/Own.php", "<?php\nnamespace Theme\\Support;\nfinal class Own { public static function a(): string { return Ajax::url('OwnAjax'); } }\n");
+
+        $messages = $this->messages(new AjaxCheck());
+
+        self::assertStringContainsString('action Missing1,', $messages);
+        self::assertStringContainsString('action Missing2,', $messages);
+        self::assertStringNotContainsString('Commented', $messages);
+        self::assertStringNotContainsString('Theirs', $messages);
+        self::assertStringNotContainsString('OwnAjax', $messages); // the theme's own Ajax class
+        self::assertSame(8, array_values(array_filter($this->findings(new AjaxCheck()), static fn(array $f): bool => str_contains($f['message'], 'Missing1')))[0]['line']);
+    }
+
     public function test_env_file(): void
     {
         file_put_contents("{$this->theme}/.env", "# comment\nSITE_URL=\"https://blueprint.test\"\nEMPTY=\n");

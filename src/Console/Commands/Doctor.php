@@ -19,6 +19,7 @@ use Gaffer\Console\Checks\InternalApiCheck;
 use Gaffer\Console\Checks\ReservedCheck;
 use Gaffer\Console\Checks\UpgradeCheck;
 use Gaffer\Console\Checks\FieldGroupsCheck;
+use Gaffer\Console\Checks\GlobalClassesCheck;
 use Gaffer\Console\Checks\GuidelinesCheck;
 use Gaffer\Console\Checks\IncCheck;
 use Gaffer\Console\Checks\MarkupCheck;
@@ -97,6 +98,7 @@ final class Doctor extends Command
             } else {
                 new WordPressCheck()->run($report);
                 new ContractsCheck()->run($report);
+                new GlobalClassesCheck()->run($report);
             }
 
             if ($wrong === null && !$input->getOption('no-render')) {

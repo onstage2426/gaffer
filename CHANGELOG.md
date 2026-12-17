@@ -11,6 +11,11 @@ see on your theme it lists as by hand.
 
 ## 2026-12-17
 
+- **`doctor --wp` reports a global class written without its namespace** in a namespaced theme
+  file: `new WC_Customer` inside `namespace Theme\Cart;` means `Theme\Cart\WC_Customer`, a fatal
+  error the first time that line runs. Fix each one it lists: `\WC_Customer`, or `use WC_Customer;`
+  below the namespace. Check: `doctor --wp` shows none.
+
 - **New: `View::capture(callable $print): Markup`**: what a function prints, for a template to
   print as it is (WooCommerce's hooks, notices, nonce fields and gateway fields in a thin override).
   A theme with its own helper: `grep -rn "ob_start" app woocommerce inc`; before

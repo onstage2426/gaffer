@@ -6,6 +6,7 @@ namespace Gaffer\Tests;
 
 use Gaffer\Config;
 use Gaffer\Console\Checks\AjaxCheck;
+use Gaffer\Console\Checks\GlobalClassesCheck;
 use Gaffer\Console\Checks\AppCheck;
 use Gaffer\Console\Checks\AssetsCheck;
 use Gaffer\Acf;
@@ -536,6 +537,40 @@ final class ChecksTest extends TestCase
         self::assertStringContainsString('Calls the ajax action CartRmove, which doesn\'t exist (404)', $messages);
         self::assertContains('Did you mean CartRemove?', array_column($this->findings(new AjaxCheck()), 'hint'));
         self::assertStringNotContainsString('action Form', $messages); // Gaffer's own
+    }
+
+    public function test_unqualified_global_classes_in_namespaced_files(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            namespace Theme\Cart;
+            use Gaffer\Types\Post;
+            use WC_Order as Order;
+            final class Customer extends WC_Data implements Countable, JsonSerializable
+            {
+                public function a(): void
+                {
+                    $c = new WC_Customer(1);
+                    $o = new Order(1) instanceof WC_Order;
+                    $p = Post::from(1) ?? Helper::x() ?? WC::y() ?? self::z() ?? $this->x::class;
+                    try {} catch (Exception|WC_Data_Exception $e) {}
+                    $f = function () use ($c) { return new \WC_Customer(); };
+                }
+            }
+            PHP;
+        $global = ['WC_Data', 'Countable', 'WC_Customer', 'WC_Order', 'Exception', 'WC_Data_Exception', 'WC', 'Gaffer\Types\Post'];
+        $found = GlobalClassesCheck::unqualified($code, static fn(string $c): bool => in_array($c, [...$global, 'Theme\Cart\Helper', 'Theme\Cart\JsonSerializable'], true));
+
+        self::assertSame([
+            ['WC_Data', 'Theme\Cart\WC_Data', 5],
+            ['Countable', 'Theme\Cart\Countable', 5],
+            ['WC_Customer', 'Theme\Cart\WC_Customer', 9],
+            ['WC_Order', 'Theme\Cart\WC_Order', 10],
+            ['WC', 'Theme\Cart\WC', 11],
+            ['Exception', 'Theme\Cart\Exception', 12],
+            ['WC_Data_Exception', 'Theme\Cart\WC_Data_Exception', 12],
+        ], $found);
+        self::assertSame([], GlobalClassesCheck::unqualified("<?php\n\$c = new WC_Customer();\n", static fn(string $c): bool => $c === 'WC_Customer')); // no namespace
     }
 
     public function test_ajax_urls_only_gaffers_and_not_in_comments(): void

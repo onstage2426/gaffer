@@ -451,6 +451,15 @@ included; the theme's own `.ai/guidelines/` get a `doctor` warning above 30 KB).
   locked sort in `searchbar()` tokens for a news pager on an index (two sources for page N; the
   server's own page fetched with htmx is one). Deferred: posts archives on an index
   (`Search::archive()` beyond products) until a second site needs one.
+- **From a converted site's report (2026-12-17):** declined: `METHOD = ['GET','POST']` and SHORTINIT per
+  request (one method per action: a GET form and its POST are two actions, the skill says so), a config
+  switch for the `gaffer_cart` cookie (a second way; harmless), a `|link` filter for empty ACF links
+  (`link.url ?? ''` works under strict variables), leaving out an SVG's `width="1" height="1"` (the
+  attachment's metadata says 1×1; the template sizes SVGs), labelling "strict now" errors in
+  `render:diff` (only for a snapshot of a pre-Gaffer theme), catching a fatal error in `Config::load()`
+  (config files are plain arrays; a conversion note). Built: `SITE_COOKIE`, `View::capture()`,
+  `render:diff` maps the theme folder, `Ajax::url()` in SHORTINIT, doctor's unqualified global classes,
+  Twig extensions without attributes, htmx `from:(…)`, and the ajax/htmx false positives.
 - **Full-stack audit (2026-11-22), deferred:** the plugin-1.0 freeze list in gaffer-search's
   `docs/compat-debt.md` (Search's `count()`/`facet_counts()` null on failure, `Counter::attrs()`,
   JS locale fallbacks, index name length, the dead settings option, `?check=`, API docs); a

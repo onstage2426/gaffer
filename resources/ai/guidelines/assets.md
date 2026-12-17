@@ -32,4 +32,6 @@ server runs, only administrators get its assets.
   has a utility after a build) and before deploying; then clear a page cache
   (a cached page links the previous build's files), and after a `composer
   update` that changed Gaffer's JavaScript. `doctor` reports a stale build
-  (also older Gaffer JavaScript) and classes the built CSS lacks.
+  (also older Gaffer JavaScript) and classes the built CSS lacks. Tailwind scans
+  every file in the theme, Markdown and `.ai/` too: a class named in a note ends up
+  in the CSS.

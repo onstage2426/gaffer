@@ -8,6 +8,10 @@ description: Create or change an ajax action in a Gaffer theme (app/Ajax/{Name}/
 1. Copy the closest existing action in `app/Ajax/` to `app/Ajax/{Name}/{Name}.php`,
    class `Theme\Ajax\{Name}\{Name}` extending `Gaffer\AjaxAction`.
 2. `public const string METHOD = 'GET';` for reads, default `POST` for writes.
+   One method per action: a form loaded by GET and posted back is two actions
+   (`ClaimForm` and `ClaimFormSend`; the second may extend the first and
+   only change `METHOD`). A search that needs SHORTINIT for one tab and the full
+   load for another is two actions too.
 3. Declare the inputs as typed `run()` parameters, named like the request
    keys: `run(Product $product, int $quantity = 1)`. No default = required.
    Use a Gaffer type parameter instead of `int $id` + a lookup + a not-found

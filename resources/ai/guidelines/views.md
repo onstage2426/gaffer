@@ -71,6 +71,9 @@ Write template names literally in PHP, so `doctor` can follow them.
 ### Pitfalls (`doctor` reports most of them)
 
 - Forms don't nest: a template with a `<form>` can't be included inside another form.
+- Strict variables catch a missing variable, not a method a passed object lacks: on a
+  WooCommerce or WordPress object `item.get_all_metadata()` prints nothing. Pass arrays or
+  Gaffer/theme types, whose missing keys and methods do throw.
 - Alpine: a string or array `:class` removes only what it added, so a class in
   both `class` and `:class` stays on; keep the changing classes in `:class`
   only, or use the object syntax (`:class="{ hidden: !open }"`). Scope `hover:`

@@ -94,4 +94,21 @@ final class SnapshotTest extends TestCase
         self::assertSame([3], $read->pages['/']['noisy']);
         self::assertSame(\Gaffer\Console\Commands\RenderDiff::fingerprint(\Gaffer\Console\Commands\RenderDiff::ignore_list()), $read->noise_ignore);
     }
+
+    public function test_a_snapshot_of_another_theme_folder_reads_as_this_ones(): void
+    {
+        self::assertSame('shop-copy', Snapshot::theme_of(['/' => 'not rendered', '/a/' => ['status' => 'ok', 'theme' => 'shop-copy']]));
+        self::assertNull(Snapshot::theme_of(['/' => ['status' => 'ok']]));
+
+        $html = "<link href=\"https://s.test/wp-content/themes/shop/public/app.css\">\n<a href=\"/wp-content/themes/shop/ajax.php?action=X\">x</a>\n<p>themes/shop</p>";
+        $json = json_encode(['format' => 1, 'source' => 'rendered', 'created' => 'x', 'visitor' => [], 'theme' => 'shop', 'pages' => ['/' => ['http' => 200, 'redirect' => null, 'error' => null, 'html' => $html, 'noisy' => [2]]]]);
+        $read = Snapshot::read('t', (string) $json);
+        self::assertSame('shop', $read->theme);
+
+        $mapped = $read->with_theme('shop-copy');
+        self::assertSame("<link href=\"https://s.test/wp-content/themes/shop-copy/public/app.css\">\n<a href=\"/wp-content/themes/shop-copy/ajax.php?action=X\">x</a>\n<p>themes/shop</p>", $mapped->pages['/']['html']);
+        self::assertSame([2], $mapped->pages['/']['noisy'] ?? null);
+        self::assertSame($read, $read->with_theme('shop'));
+        self::assertNull(Snapshot::read('t', '{"format":1,"pages":{}}')->theme);
+    }
 }

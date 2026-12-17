@@ -135,6 +135,8 @@ final class Request
             $this->result['twig_ms'] = $this->profile !== null ? (int) round($this->profile->getDuration() * 1000) : 0;
             // Whether this render saw the search engine (null: the theme defines no indexes): a plugin
             // activated only for the parent process isn't active here (Renderer::without_engine()).
+            // The theme folder WordPress rendered with: render:diff maps a snapshot's to it (a copy of the theme).
+            $this->result['theme'] = function_exists('get_stylesheet') ? \get_stylesheet() : null;
             $this->result['search'] = \Gaffer\Search\Indexes::all() !== [] ? \Gaffer\Search\Engine::find() !== null : null;
             foreach (\Gaffer\Search\Engine::warnings() as $warning) {
                 $this->result['notices'][] = "gaffer-search {$warning}";

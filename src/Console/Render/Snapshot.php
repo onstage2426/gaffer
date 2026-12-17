@@ -35,6 +35,8 @@ final class Snapshot
         ?Visitor $visitor = null,
         /** The ignore list (RenderDiff::fingerprint()) the pages' `noisy` lines were numbered with; '' without them. */
         public readonly string $noise_ignore = '',
+        /** The theme folder WordPress rendered with (get_stylesheet()); null when not known (--from, older snapshots). */
+        public readonly ?string $theme = null,
     ) {
         $this->visitor = $visitor ?? Visitor::anonymous();
     }
@@ -51,7 +53,7 @@ final class Snapshot
     public function save(): string
     {
         $file = self::file($this->name);
-        $json = json_encode(['format' => self::FORMAT, 'source' => $this->source, 'created' => $this->created, 'visitor' => $this->visitor->to_array(), 'noise_ignore' => $this->noise_ignore, 'pages' => $this->pages], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        $json = json_encode(['format' => self::FORMAT, 'source' => $this->source, 'created' => $this->created, 'visitor' => $this->visitor->to_array(), 'noise_ignore' => $this->noise_ignore, 'theme' => $this->theme, 'pages' => $this->pages], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         if ($json === false || file_put_contents($file, $json) === false) {
             throw new RuntimeException("Could not write {$file}");
         }
@@ -113,7 +115,42 @@ final class Snapshot
 
         $visitor = Visitor::from_array(is_array($data['visitor'] ?? null) ? $data['visitor'] : []);
 
-        return new self($name, (string) ($data['source'] ?? ''), (string) ($data['created'] ?? ''), $pages, $visitor, $noise_ignore);
+        return new self($name, (string) ($data['source'] ?? ''), (string) ($data['created'] ?? ''), $pages, $visitor, $noise_ignore, is_string($data['theme'] ?? null) ? $data['theme'] : null);
+    }
+
+    /**
+     * The theme folder the renders ran with: the first result that says (render:page results).
+     *
+     * @param array<string, array<string, mixed>|string> $results
+     */
+    public static function theme_of(array $results): ?string
+    {
+        foreach ($results as $result) {
+            if (is_array($result) && is_string($result['theme'] ?? null) && $result['theme'] !== '') {
+                return $result['theme'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * This snapshot as if rendered with another theme folder: its pages' `/themes/{old}/` paths
+     * (assets, ajax URLs, font preloads) read `/themes/{new}/`, so a copy of the theme next to the
+     * one snapshotted (a conversion) isn't one change on every page. Lines stay as many, so the
+     * noisy lines' numbers still apply.
+     */
+    public function with_theme(string $theme): self
+    {
+        if ($this->theme === null || $this->theme === $theme) {
+            return $this;
+        }
+        $pages = $this->pages;
+        foreach ($pages as $path => $page) {
+            $pages[$path]['html'] = str_replace("/themes/{$this->theme}/", "/themes/{$theme}/", $page['html']);
+        }
+
+        return new self($this->name, $this->source, $this->created, $pages, $this->visitor, $this->noise_ignore, $theme);
     }
 
     /**

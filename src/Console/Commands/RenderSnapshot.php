@@ -114,7 +114,7 @@ final class RenderSnapshot extends Command
             return self::FAILURE;
         }
 
-        new Snapshot($name, is_string($from) ? $from : 'rendered' . (!$visitor->is_anonymous() ? ' ' . $visitor->label() : ''), gmdate('c'), $pages, $visitor, $noise_ignore)->save();
+        new Snapshot($name, is_string($from) ? $from : 'rendered' . (!$visitor->is_anonymous() ? ' ' . $visitor->label() : ''), gmdate('c'), $pages, $visitor, $noise_ignore, Snapshot::theme_of($rendered))->save();
 
         foreach ($pages as $path => $page) {
             if ($page['error'] !== null) {

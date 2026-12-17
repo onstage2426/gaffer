@@ -124,7 +124,7 @@ final class RenderPage extends Command
      * Cache's HTML comment), and a page could contain the marker. Throws with what it couldn't
      * read when the process died first, the line isn't a result, or speaks a newer protocol.
      *
-     * @return array{v: int, path: string, status: string, error: ?string, file: ?string, line: ?int, redirect: ?string, http: int, notices: list<string>, bytes: int, time_ms?: int, queries?: int, twig_ms?: int, search?: ?bool, html?: string}
+     * @return array{v: int, path: string, status: string, error: ?string, file: ?string, line: ?int, redirect: ?string, http: int, notices: list<string>, bytes: int, time_ms?: int, queries?: int, twig_ms?: int, search?: ?bool, theme?: ?string, html?: string}
      */
     public static function parse(string $stdout): array
     {
@@ -147,7 +147,7 @@ final class RenderPage extends Command
             throw new RuntimeException('the render result is protocol version ' . (is_scalar($version) ? (string) $version : 'unknown') . ', this Gaffer reads ' . self::PROTOCOL . ': the rendering theme runs another Gaffer (update this one)');
         }
 
-        /** @var array{v: int, path: string, status: string, error: ?string, file: ?string, line: ?int, redirect: ?string, http: int, notices: list<string>, bytes: int, time_ms?: int, queries?: int, twig_ms?: int, search?: ?bool, html?: string} $result */
+        /** @var array{v: int, path: string, status: string, error: ?string, file: ?string, line: ?int, redirect: ?string, http: int, notices: list<string>, bytes: int, time_ms?: int, queries?: int, twig_ms?: int, search?: ?bool, theme?: ?string, html?: string} $result */
         return $result;
     }
 }

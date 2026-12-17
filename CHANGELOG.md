@@ -11,6 +11,12 @@ see on your theme it lists as by hand.
 
 ## 2026-12-17
 
+- **`render:diff` compares a copy of the theme with a snapshot of the original**: a snapshot now
+  records the theme folder WordPress rendered with, and when the diff renders with another one (a
+  copy next to the live theme), the snapshot's `/themes/<old>/` paths count as `/themes/<new>/`
+  (it says so in one line). Before, every asset and ajax URL was a change on every page. Nothing to
+  do; snapshots taken before this update have no folder and compare as before.
+
 - **`doctor --wp` reports a global class written without its namespace** in a namespaced theme
   file: `new WC_Customer` inside `namespace Theme\Cart;` means `Theme\Cart\WC_Customer`, a fatal
   error the first time that line runs. Fix each one it lists: `\WC_Customer`, or `use WC_Customer;`

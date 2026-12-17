@@ -95,6 +95,13 @@ final class RenderDiff extends Command
         $renderer = new Renderer(is_string($url = $input->getOption('url')) ? $url : null, $progress, $snapshot->visitor, $views, $blocks);
         $now = $renderer->render(array_keys($snapshot->pages), true);
         self::warn_without_engine($now, $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output);
+        $theme = Snapshot::theme_of($now);
+        if ($theme !== null && $snapshot->theme !== null && $snapshot->theme !== $theme) {
+            if (!$json) {
+                $output->writeln("<comment>The snapshot was rendered with the theme folder {$snapshot->theme}, this render with {$theme}:</comment> its /themes/{$snapshot->theme}/ paths count as /themes/{$theme}/.");
+            }
+            $snapshot = $snapshot->with_theme($theme);
+        }
         foreach (['the snapshot' => $snapshot->pages, 'this render' => array_map(Snapshot::page(...), $now)] as $side => $pages) {
             $redirected = Snapshot::redirected($pages);
             if ($redirected !== null) {

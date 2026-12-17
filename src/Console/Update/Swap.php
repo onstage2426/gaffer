@@ -74,6 +74,44 @@ final class Swap
     }
 
     /**
+     * The theme's .gitignore ignores the vendor link and the folders it points to: Git doesn't match
+     * a link with a folder pattern (`vendor/`), so a first linked update would leave `vendor` and
+     * `vendor.{id}/` to be committed. Adds `/vendor` and `/vendor.*` after the theme's own vendor
+     * line; only where .gitignore ignores vendor/ already (a theme that commits it decides itself).
+     * The lines it added, or [] when there was nothing to add.
+     *
+     * @return list<string>
+     */
+    public static function ignore_link(string $theme): array
+    {
+        $file = "{$theme}/.gitignore";
+        $code = is_file($file) ? (string) file_get_contents($file) : null;
+        if ($code === null) {
+            return [];
+        }
+        $lines = array_map('trim', explode("\n", $code));
+        $vendor = array_values(array_filter(array_keys($lines), static fn(int $i): bool => in_array($lines[$i], ['vendor/', '/vendor/', 'vendor', '/vendor', 'vendor/*', '/vendor/*'], true)));
+        if ($vendor === []) {
+            return [];
+        }
+        $add = [];
+        if (array_intersect($lines, ['vendor', '/vendor']) === []) {
+            $add[] = '/vendor';
+        }
+        if (array_intersect($lines, ['vendor.*', '/vendor.*', 'vendor.*/', '/vendor.*/']) === []) {
+            $add[] = '/vendor.*';
+        }
+        if ($add !== []) {
+            // Right after the theme's own vendor line, so they stay together.
+            $out = explode("\n", $code);
+            array_splice($out, $vendor[0] + 1, 0, $add);
+            file_put_contents($file, implode("\n", $out));
+        }
+
+        return $add;
+    }
+
+    /**
      * The staged vendor/ in: as vendor.{id}/ with vendor/ linked to it in one rename (the link's
      * previous target, or the old real folder moved to $dir/vendor.old, is what a rollback goes
      * back to: recorded in $dir/swap.json), or by two renames where links don't work. Then the

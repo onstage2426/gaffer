@@ -67,6 +67,22 @@ final class UpdateSwapTest extends BaseTestCase
         self::assertFalse(file_exists("{$this->theme}/vendor.20261127-120000"), 'nothing at the theme root that a Gaffer from before links would read as theme code');
     }
 
+    public function test_gitignore_gets_the_vendor_link_and_its_folders(): void
+    {
+        $file = "{$this->theme}/.gitignore";
+        self::assertSame([], Swap::ignore_link($this->theme)); // no .gitignore
+
+        file_put_contents($file, "node_modules/\nvendor/\npublic/\n");
+        self::assertSame(['/vendor', '/vendor.*'], Swap::ignore_link($this->theme));
+        self::assertSame("node_modules/\nvendor/\n/vendor\n/vendor.*\npublic/\n", file_get_contents($file));
+        self::assertSame([], Swap::ignore_link($this->theme)); // once
+
+        file_put_contents($file, "vendor/\n/vendor\n/vendor.*/\n");
+        self::assertSame([], Swap::ignore_link($this->theme));
+        file_put_contents($file, "node_modules/\n"); // a theme that commits vendor/
+        self::assertSame([], Swap::ignore_link($this->theme));
+    }
+
     public function test_to_takes_one_constraint(): void
     {
         foreach (['^1.0', '~1.2', '1', '1.2.3', '1.x-dev', '0.x-dev', 'dev-main'] as $ok) {

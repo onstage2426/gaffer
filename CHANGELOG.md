@@ -11,6 +11,12 @@ see on your theme it lists as by hand.
 
 ## 2026-12-17
 
+- **`php gaffer update` gitignores the `vendor` link it makes**: Git doesn't match a link with
+  `vendor/`, so a theme updated to a link for the first time could commit `vendor` and its
+  `vendor.<id>/` folders. After a linked swap `update` adds `/vendor` and `/vendor.*` below the
+  theme's own vendor line (only where `.gitignore` ignores `vendor/` already) and says so: commit
+  `.gitignore`. Check: `git status` shows no `vendor` or `vendor.*` entry.
+
 - **New: `SITE_COOKIE` in `.env`** (`name=value; other=value`): sent on every request the CLI
   makes to this site (doctor's front page and `ajax.php` checks, `ajax:call`) and by the browser of
   `render:screenshot`/`render:compare` for the page's assets and ajax requests. For a copy of the

@@ -207,6 +207,9 @@ final class Update extends Command
                 ? "the staged vendor/ → vendor.{$id}/, vendor → vendor.{$id} (a link, switched in one rename; running requests finish on the old one); composer.lock" . (is_string($to) ? ' and composer.json' : '') . ' copied'
                 : "vendor/ → {$dir}/vendor.old; the staged vendor/ → vendor/ (two renames: links don't work here); composer.lock" . (is_string($to) ? ' and composer.json' : '') . ' copied');
             $steps->detail("Switched at {$swapped}");
+            if ($how === 'link' && ($ignored = Swap::ignore_link($theme)) !== []) {
+                $steps->detail('.gitignore: added ' . implode(' and ', $ignored) . ' (the vendor link and its folders; commit it)');
+            }
             if ($planned !== null && array_filter($planned, static fn(Change $c): bool => str_starts_with($c->path, 'app/') && ($c->before === null || $c->after === null)) !== []) {
                 // A classmap lists the files: renew it (with the new vendor/ in place).
                 $dump = $steps->run([$composer, 'dump-autoload', '-q', '--no-interaction'], $theme, 120);

@@ -16,4 +16,5 @@ Each `config/{file}.php` returns an array, the file name is the top-level key:
   Vite), optionally `PHP_ERROR_LOG` (where the web server's PHP logs, for
   `gaffer-last-errors`), `RENDER_USER` (a user ID `php gaffer update` compares
   pages as, on a site behind a login or password plugin), `PLAYWRIGHT_WS_ENDPOINT`
-  and `DESIGN_COOKIE` (the `gaffer-browser` skill).
+  and `DESIGN_COOKIE` (the `gaffer-browser` skill), `SITE_COOKIE` (`name=value; …`: sent on
+  every request the CLI and its browser make to this site, for a copy behind a preview cookie).

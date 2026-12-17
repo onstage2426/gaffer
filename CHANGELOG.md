@@ -11,6 +11,13 @@ see on your theme it lists as by hand.
 
 ## 2026-12-17
 
+- **New: `SITE_COOKIE` in `.env`** (`name=value; other=value`): sent on every request the CLI
+  makes to this site (doctor's front page and `ajax.php` checks, `ajax:call`) and by the browser of
+  `render:screenshot`/`render:compare` for the page's assets and ajax requests. For a copy of the
+  theme behind a preview cookie (a conversion next to the live theme): before, doctor's contract
+  check failed with the guard's 403 and screenshots lost their assets until the switch. Remove it at
+  the switch. Nothing to do otherwise.
+
 - **`doctor` reports a `theme.twig_extensions` class that registers nothing**: Gaffer registers
   these classes by their `#[AsTwigFunction]`/`#[AsTwigFilter]`/`#[AsTwigTest]` attributes, so a
   classic `AbstractExtension` with `getFunctions()` added no functions, and every template using one

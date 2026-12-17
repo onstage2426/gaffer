@@ -41,6 +41,14 @@ final class BrowserPageTest extends TestCase
         );
     }
 
+    public function test_site_cookies_from_env(): void
+    {
+        self::assertSame([], Env::cookies('SITE_COOKIE'));
+        file_put_contents("{$this->theme}/.env", "SITE_COOKIE=theme_preview=s3cr=t; other=1;\n");
+        self::reset(Env::class, 'values', null);
+        self::assertSame(['theme_preview' => 's3cr=t', 'other' => '1'], Env::cookies('SITE_COOKIE'));
+    }
+
     public function test_targets_that_need_no_render(): void
     {
         file_put_contents("{$this->theme}/design.html", '<p>x</p>');

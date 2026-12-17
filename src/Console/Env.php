@@ -33,6 +33,24 @@ final class Env
     }
 
     /**
+     * Cookies in a key of the form "name=value; other=value" (SITE_COOKIE, DESIGN_COOKIE), by name.
+     *
+     * @return array<string, string>
+     */
+    public static function cookies(string $key): array
+    {
+        $cookies = [];
+        foreach (explode(';', (string) self::get($key)) as $pair) {
+            [$name, $value] = array_map('trim', explode('=', $pair, 2)) + [1 => ''];
+            if ($name !== '') {
+                $cookies[$name] = $value;
+            }
+        }
+
+        return $cookies;
+    }
+
+    /**
      * Sets a key in .env, keeping its other lines. A missing .env starts as a copy
      * of .env.example.
      */

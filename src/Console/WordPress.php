@@ -59,22 +59,26 @@ final class WordPress
     public static function booted(): void
     {
         Gaffer::boot(Paths::base());
-        self::past_the_lock();
+        self::own_cookies();
     }
 
     /**
-     * On a locked site (Gaffer\Lock), the HTTP requests a command makes to the site itself (doctor's
-     * front page, render:snapshot --from, ajax:call) carry the lock's cookie, like a visitor who
-     * typed the password (`'gaffer_as_visitor' => true` in a request's arguments: without it).
+     * The HTTP requests a command makes to the site itself (doctor's front page and ajax.php,
+     * render:snapshot --from, ajax:call) carry SITE_COOKIE from the theme's .env ("name=value;
+     * other=value": a copy of the theme behind a preview cookie, a staging site's own cookie), and on
+     * a locked site (Gaffer\Lock) the lock's cookie, like a visitor who typed the password
+     * (`'gaffer_as_visitor' => true` in a request's arguments: without the lock's).
      */
-    private static function past_the_lock(): void
+    private static function own_cookies(): void
     {
-        if (Lock::password() === null) {
+        $site = Env::cookies('SITE_COOKIE');
+        $locked = Lock::password() !== null;
+        if ($site === [] && !$locked) {
             return;
         }
-        \add_filter('http_request_args', static function (array $args, string $url): array {
-            if (empty($args['gaffer_as_visitor']) && parse_url($url, PHP_URL_HOST) === parse_url(\home_url(), PHP_URL_HOST)) {
-                $args['cookies'] = [...(array) ($args['cookies'] ?? []), Lock::COOKIE => Lock::token()];
+        \add_filter('http_request_args', static function (array $args, string $url) use ($site, $locked): array {
+            if (parse_url($url, PHP_URL_HOST) === parse_url(\home_url(), PHP_URL_HOST)) {
+                $args['cookies'] = [...(array) ($args['cookies'] ?? []), ...$site, ...($locked && empty($args['gaffer_as_visitor']) ? [Lock::COOKIE => Lock::token()] : [])];
             }
 
             return $args;

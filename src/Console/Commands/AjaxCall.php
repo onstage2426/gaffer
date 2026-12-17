@@ -7,6 +7,7 @@ namespace Gaffer\Console\Commands;
 use Gaffer\Ajax;
 use Gaffer\Console\Ajax\Session;
 use Gaffer\Console\Command;
+use Gaffer\Console\Env;
 use Gaffer\Console\Render\HtmlDiff;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
@@ -80,12 +81,14 @@ final class AjaxCall extends Command
             return $fail("The request failed: {$response->get_error_message()}");
         }
 
-        // The cookies the answer sets (a deleted one has an expiry in the past).
-        $cookies = array_map(static fn(WP_Http_Cookie $c): array => [
+        // The cookies the answer sets (a deleted one has an expiry in the past). WordPress's HTTP
+        // client lists the ones it sent too: SITE_COOKIE's, unchanged, aren't the answer's.
+        $site = Env::cookies('SITE_COOKIE');
+        $cookies = array_values(array_filter(array_map(static fn(WP_Http_Cookie $c): array => [
             'name' => (string) $c->name,
             'value' => (string) $c->value,
             'expires' => is_numeric($c->expires) ? (int) $c->expires : null,
-        ], array_values(\wp_remote_retrieve_cookies($response)));
+        ], array_values(\wp_remote_retrieve_cookies($response))), static fn(array $c): bool => ($site[$c['name']] ?? null) !== $c['value']));
         if ($session !== null) {
             $session->update($cookies);
             $session->save();

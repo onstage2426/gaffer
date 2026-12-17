@@ -70,7 +70,9 @@ final class BrowserPage
             'url' => $origin . $target,
             'html' => "{$out}/{$name}.html",
             'http' => $render['http'],
-            'cookies' => array_map(static fn(string $n, string $v): array => ['name' => $n, 'value' => $v, 'url' => $origin], array_keys($session_cookies), array_values($session_cookies)),
+            // SITE_COOKIE (a site behind a preview or staging cookie) and the session's: the page's
+            // assets and ajax requests reach the site as the render did.
+            'cookies' => self::browser_cookies([...Env::cookies('SITE_COOKIE'), ...$session_cookies], $origin),
             'out' => $out,
         ];
     }
@@ -134,20 +136,21 @@ final class BrowserPage
     {
         $parts = (array) parse_url($url);
         $site = (array) parse_url(function_exists('home_url') ? \home_url('/') : '');
-        $cookie = Env::get('DESIGN_COOKIE');
-        if ($cookie === null || ($parts['host'] ?? null) === ($site['host'] ?? null)) {
+        if (($parts['host'] ?? null) === ($site['host'] ?? null)) {
             return [];
         }
         $origin = ($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? '') . (isset($parts['port']) ? ":{$parts['port']}" : '');
-        $cookies = [];
-        foreach (explode(';', $cookie) as $pair) {
-            [$name, $value] = array_map('trim', explode('=', $pair, 2)) + [1 => ''];
-            if ($name !== '') {
-                $cookies[] = ['name' => $name, 'value' => $value, 'url' => $origin];
-            }
-        }
 
-        return $cookies;
+        return self::browser_cookies(Env::cookies('DESIGN_COOKIE'), $origin);
+    }
+
+    /**
+     * @param array<string, string> $cookies by name
+     * @return list<array{name: string, value: string, url: string}>
+     */
+    private static function browser_cookies(array $cookies, string $origin): array
+    {
+        return array_map(static fn(string $n, string $v): array => ['name' => $n, 'value' => $v, 'url' => $origin], array_keys($cookies), array_values($cookies));
     }
 
     /**

@@ -12,7 +12,9 @@ Playwright in the theme (`npm install --save-dev playwright`, then
 `PLAYWRIGHT_WS_ENDPOINT` in `.env` (its exact version, basic auth as
 `wss://user:pass@host`). That remote browser can't read this machine's files:
 give a design by URL. A design behind a login: its cookie as
-`DESIGN_COOKIE=name=value` in `.env`. The browser is Chromium: Safari/iOS
+`DESIGN_COOKIE=name=value` in `.env`. This site behind a cookie (a copy of the
+theme behind a preview cookie): `SITE_COOKIE=name=value`, which the screenshots'
+assets and ajax requests, `ajax:call` and doctor's requests send too. The browser is Chromium: Safari/iOS
 quirks (date inputs, `100vh`) only show on a device, so ask the user to check those.
 
 ## Screenshots

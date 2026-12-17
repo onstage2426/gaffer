@@ -42,3 +42,9 @@ A site built with Gaffer (and its plugins) sent a feedback report. The report, t
   or Twig, and give the site Gaffer's server half (`Archive::pages()`) in the same round. Check
   the report's diagnosis in the transcript's commands too: its "random ids despite two takes"
   came from its own `--ignore` flags.
+- 2026-12-17 (a site converted from an older framework, a copy behind a preview cookie): much of the
+  report was about porting (endpoint behaviour, query defaults, the side-by-side setup), which belongs in
+  the conversion recipe the site was given, not in the shipped guidelines that load on every turn.
+  Sort each docs item into "every theme" (guideline or skill) or "a conversion" (the recipe). Also check
+  the report's "Copied from the starter" against a second site's copies of the same helper
+  (`grep -rn "ob_start" themes/*/app`): that's what made `View::capture()` general.

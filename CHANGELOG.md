@@ -9,6 +9,20 @@ the entries since the version in your `composer.lock` after every
 entry marked *Automated (`<rule>`)* is applied by it (`--write`), and what it can't
 see on your theme it lists as by hand.
 
+## 2026-12-17
+
+- **`Ajax::url()` and `ajax_url()` work in SHORTINIT actions**: there they give the path of the
+  `ajax.php` answering (`/wp-content/themes/<theme>/ajax.php?action=CartAdd`); before, they called
+  `get_template_directory_uri()`, which SHORTINIT doesn't load (a fatal error). A theme with its own
+  ajax URL helper for that: `grep -rn "ajax.php?action" app views`; before
+  `"/wp-content/themes/" . basename(...) . "/ajax.php?action={$a}"`, after `Ajax::url($a)`. Check:
+  the SHORTINIT action's links still answer (`php gaffer ajax:call`).
+- **`doctor`'s ajax checks skip comments and other classes named `Ajax`**: `Ajax::url('X')` in a
+  docblock and the theme's own `Theme\Support\Ajax::url()` were reported as calls to missing
+  actions, and a type in a SHORTINIT action's docblock as "SHORTINIT action uses Gaffer types".
+  `Ajax::url()` counts where the file has `use Gaffer\Ajax;` (or writes `\Gaffer\Ajax::url()`).
+  Nothing to do.
+
 ## 2026-12-11
 
 - **New: `search.pages(padding = 2)` on a search archive (`Search::archive()`)**: its page links

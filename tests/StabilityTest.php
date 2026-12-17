@@ -285,6 +285,15 @@ final class StabilityTest extends TestCase
         file_put_contents("{$this->theme}/views/drawer.twig", "<form hx-post=\"/u\" hx-target=\"#d\">\n<button type=\"button\"\n  hx-post=\"/r\" hx-target=\"#d\">x</button>\n<button hx-post=\"/r\">y</button>");
         self::assertTrue(HtmxCheck::sets_itself("{$this->theme}/views/drawer.twig", 'hx-target needs :inherited suffix (descendant on line 2 has hx-post)'));
         self::assertFalse(HtmxCheck::sets_itself("{$this->theme}/views/drawer.twig", 'hx-target needs :inherited suffix (descendant on line 4 has hx-post)'));
+
+        $own = "hx-headers needs :inherited suffix to reach descendants (no request attribute in this file; if this is a base template, the requests are in other files)";
+        file_put_contents("{$this->theme}/views/admin.twig", "<div hx-headers='{\"A\": \"1\"}'>\n<button class=\"b\"\n  hx-post=\"/n\"\n  hx-headers='{\"A\": \"1\"}'>Go</button>\n<button hx-post=\"/f\" hx-headers='{}'>F</button>\n</div>");
+        self::assertFalse(HtmxCheck::requests_itself("{$this->theme}/views/admin.twig", 1, $own)); // the div passes it on
+        self::assertTrue(HtmxCheck::requests_itself("{$this->theme}/views/admin.twig", 4, $own));
+        self::assertTrue(HtmxCheck::requests_itself("{$this->theme}/views/admin.twig", 5, $own));
+
+        self::assertSame(['hx-trigger\'s "from:(…)" is htmx 2\'s'], array_column(HtmxCheck::problems('<input hx-get="/s" hx-trigger="input changed from:(#search-input), refresh delay:200ms">'), 1));
+        self::assertSame([], HtmxCheck::problems('<input hx-get="/s" hx-trigger="input from:#search-input, keyup[key==\'(\'] from:body">'));
     }
 
     /** @return list<array{level: string, check: string, message: string, file: ?string, line: ?int, hint: ?string}> */

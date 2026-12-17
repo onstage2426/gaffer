@@ -110,6 +110,13 @@ final class HtmxCheck implements Check
                 $hx_on[$offset] = true;
             }
         }
+        // hx-trigger="input from:(#search)": htmx 2 read the parentheses, htmx 4 passes them to
+        // querySelectorAll, which throws, and htmx stops processing the whole page
+        if (preg_match_all('/hx-trigger(?::inherited)?\s*=\s*(["\'])[^"\']*?\b(from:\()/', $code, $m, PREG_OFFSET_CAPTURE)) {
+            foreach ($m[2] as [, $offset]) {
+                $problems[] = [$offset, 'hx-trigger\'s "from:(…)" is htmx 2\'s', 'htmx 4 throws on it (not a valid selector) and stops all htmx on the page: write from:#search-input, or from:"#a, #b" for a list.'];
+            }
+        }
         // htmx:afterSwap, htmx:load in JavaScript, hx-trigger or hx-on
         if (preg_match_all('/htmx:(load\b|[a-z]+[A-Z][A-Za-z]*)/', $code, $m, PREG_OFFSET_CAPTURE)) {
             foreach ($m[0] as [$event, $offset]) {
@@ -161,13 +168,37 @@ final class HtmxCheck implements Check
         foreach (explode("\n", $output) as $line) {
             if (preg_match('/^(.+?):(\d+): \[inheritance\] (.+)$/', trim($line), $m)) {
                 $file = str_starts_with($m[1], '/') ? $m[1] : Paths::base($m[1]);
-                if (!self::sets_itself($file, $m[3])) {
+                if (!self::sets_itself($file, $m[3]) && !self::requests_itself($file, (int) $m[2], $m[3])) {
                     $found[] = [$file, (int) $m[2], $m[3]];
                 }
             }
         }
 
         return $found;
+    }
+
+    /**
+     * Whether the element htmx's checker flags for "no request attribute in this file" makes a
+     * request itself (`<button hx-post hx-headers>`): htmx 4 reads its own attributes, and the
+     * checker only looks at descendants.
+     */
+    public static function requests_itself(string $file, int $line, string $message): bool
+    {
+        if (!str_contains($message, 'no request attribute in this file') || !preg_match('/^(hx-[a-z-]+) needs/', $message, $m)) {
+            return false;
+        }
+        $code = (string) @file_get_contents($file);
+        $lines = explode("\n", $code);
+        $line_start = strlen(implode("\n", array_slice($lines, 0, $line - 1))) + ($line > 1 ? 1 : 0);
+        $attribute = strpos($code, $m[1], $line_start);
+        if ($attribute === false) {
+            return false;
+        }
+        $start = strrpos(substr($code, 0, $attribute), '<');
+        $end = strpos($code, '>', $attribute);
+        $tag = substr($code, (int) $start, ($end === false ? strlen($code) : $end) - (int) $start);
+
+        return (bool) preg_match('/(?<![\w-])hx-(?:get|post|put|patch|delete)(?::inherited)?=/', $tag);
     }
 
     /**

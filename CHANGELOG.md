@@ -11,6 +11,16 @@ see on your theme it lists as by hand.
 
 ## 2026-12-17
 
+- **`doctor` reports `hx-trigger="… from:(#x)"`** (htmx 2's form) as an error: htmx 4 hands the
+  parentheses to `querySelectorAll`, which throws, and htmx then stops processing the whole page (no
+  htmx anywhere on it). Neither htmx's upgrade checker nor `doctor` caught it. Find it:
+  `grep -rn "from:(" views blocks woocommerce`; before `from:(#search-input)`, after
+  `from:#search-input` (a list: `from:"#a, #b"`). Check: the page's htmx requests run in a browser.
+- **`doctor` no longer reports `hx-headers` (or another inherited attribute) on the element that
+  makes the request itself** as "needs :inherited": htmx's checker only looks at descendants. Nothing
+  to do; a theme that wrote `hx-headers:inherited` on such an element to quiet it may drop the
+  suffix.
+
 - **`Ajax::url()` and `ajax_url()` work in SHORTINIT actions**: there they give the path of the
   `ajax.php` answering (`/wp-content/themes/<theme>/ajax.php?action=CartAdd`); before, they called
   `get_template_directory_uri()`, which SHORTINIT doesn't load (a fatal error). A theme with its own
